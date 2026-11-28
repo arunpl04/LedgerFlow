@@ -5,11 +5,13 @@
   --bg1:#FBF6E9;--bg2:#F5EAC8;--card-bg:#fff;--text-main:#163C2E;--text-sub:#777;--text-faint:#aaa;
   --border-col:#E3D9BE;--input-bg:#FCF8ED;--list-border:#EFE6CB;--tab-bd:rgba(14,92,70,.15);
   --shadow:rgba(0,0,0,.07);--body-bg:#F5EAC8;
+  --nw-title:#533FAA;--nw-amt:#533FAA;--sts-title:#073D2E;--sts-amt:#073D2E;--neg-amt:#E24B4A;
 }
 [data-theme="dark"]{
   --bg1:#12181a;--bg2:#0e1c19;--card-bg:#1c2422;--text-main:#e9ecea;--text-sub:#a7b3ae;--text-faint:#7c8a84;
   --border-col:#354340;--input-bg:#222c29;--list-border:#2b3532;--tab-bd:rgba(14,92,70,.28);
   --shadow:rgba(0,0,0,.4);--body-bg:#0e1513;
+  --nw-title:#BDB6FF;--nw-amt:#D6D1FF;--sts-title:#82E6BC;--sts-amt:#AAF3D0;--neg-amt:#FF9190;
 }
 html,body{background:var(--body-bg)}
 
@@ -39,6 +41,9 @@ body{font-family:'Trebuchet MS',Arial,sans-serif}
 .live-dot{width:7px;height:7px;border-radius:50%;background:#F4D35E;animation:pulse 1.5s infinite;flex-shrink:0}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
 .rate-sep{color:rgba(255,255,255,.4);font-size:17px}
+.rate-refresh-ic{display:inline-block}
+.rate-spin{animation:rateSpin .8s linear infinite}
+@keyframes rateSpin{to{transform:rotate(360deg)}}
 .header-status{display:flex;justify-content:space-between;align-items:center;margin-top:7px;flex-wrap:wrap;gap:4px}
 .header-status span{font-size:11px;color:rgba(255,255,255,.92);font-weight:600}
 
@@ -107,6 +112,16 @@ select:focus,input:focus{outline:none;border-color:#0E5C46;box-shadow:0 0 0 3px 
 .budget-bar-wrap{flex:1;height:7px;background:var(--list-border);border-radius:6px;overflow:hidden}
 .budget-bar{height:100%;border-radius:6px;transition:width .4s}
 .budget-pct{font-size:12px;min-width:58px;text-align:right;font-weight:700;line-height:1.2}
+/* Alignment fix: every row shares ONE grid, so the label column is sized by the
+   widest label (e.g. "Restaurant & Entertainment") and every input / bar starts
+   at exactly the same x-position. fit-content(52%) keeps the label column from
+   eating the whole row on very narrow phones (labels wrap instead). */
+.budget-form-grid{display:grid;grid-template-columns:fit-content(52%) minmax(0,1fr);gap:10px;align-items:center;margin-bottom:10px}
+.budget-form-label{font-size:13px;color:var(--text-main);font-weight:600;line-height:1.25}
+#budget-progress{display:grid;grid-template-columns:fit-content(48%) minmax(0,1fr) auto;column-gap:8px;row-gap:10px;align-items:center}
+#budget-progress .budget-row{display:contents}
+#budget-progress .budget-label{min-width:0;line-height:1.25}
+#budget-progress .empty{grid-column:1/-1}
 
 /* ── GOALS ── */
 .goal-card{background:var(--card-bg);border-radius:12px;padding:1rem;margin-bottom:10px;box-shadow:0 2px 10px var(--shadow);border-left:4px solid #7F77DD}
@@ -123,6 +138,16 @@ select:focus,input:focus{outline:none;border-color:#0E5C46;box-shadow:0 0 0 3px 
 .nw-banner{background:linear-gradient(135deg,rgba(127,119,221,.24),rgba(83,63,170,.14));border:1.5px solid rgba(127,119,221,.45);box-shadow:0 2px 10px var(--shadow)}
 .sts-banner{background:linear-gradient(135deg,rgba(14,92,70,.22),rgba(15,110,86,.13));border:1.5px solid rgba(14,92,70,.4);box-shadow:0 2px 10px var(--shadow)}
 .splits-banner{background:linear-gradient(135deg,rgba(79,176,198,.16),rgba(79,176,198,.06));border:1px solid rgba(79,176,198,.3)}
+/* Net Worth + Safe to Spend text is theme-aware (CSS variables below) instead of
+   hardcoded dark hex colors, so it stays readable in both Light and Dark. */
+.banner-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.banner-amt{font-size:22px;font-weight:700;line-height:1.15}
+.banner-right{margin-left:auto;text-align:right}
+.nw-banner .banner-title{color:var(--nw-title)}.nw-banner .banner-amt{color:var(--nw-amt)}
+.sts-banner .banner-title{color:var(--sts-title)}.sts-banner .banner-amt{color:var(--sts-amt)}
+.snapshot-banner .banner-amt.neg{color:var(--neg-amt)}
+[data-theme="dark"] .nw-banner{background:linear-gradient(135deg,rgba(150,140,255,.24),rgba(83,63,170,.2));border-color:rgba(170,160,255,.5);box-shadow:0 4px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.07)}
+[data-theme="dark"] .sts-banner{background:linear-gradient(135deg,rgba(60,200,150,.24),rgba(14,92,70,.3));border-color:rgba(110,225,175,.5);box-shadow:0 4px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.07)}
 
 /* ── MONTH NAV ── */
 .month-nav{display:flex;align-items:center;gap:8px;margin-bottom:1.1rem;flex-wrap:wrap}
@@ -300,7 +325,7 @@ details.acc-card>summary.acc-summary:active{background:rgba(14,92,70,.06)}
     <button class="welcome-btn" onclick="dismissWelcome()">Get Started</button>
   </div>
   <div class="welcome-footer">
-    © 2026 <strong>LedgerFlow</strong>. All Rights Reserved.<br>
+    © <span class="copy-year">2026</span> <strong>LedgerFlow</strong>. All Rights Reserved.<br>
     Designed &amp; Developed by Arunachalam Palaniappan
   </div>
 </div>
@@ -328,7 +353,7 @@ details.acc-card>summary.acc-summary:active{background:rgba(14,92,70,.06)}
     </div>
   </div>
   <div class="header-tagline">Track · Plan · Save · Grow</div>
-  <div class="rates-display" onclick="refreshRate()" role="button" title="Tap to refresh rates">
+  <div class="rates-display" id="rates-display" onclick="refreshRate()" role="button" title="Tap to refresh rates">
     <div class="rate-item"><span class="live-dot"></span> CAD $1 = <span id="rate-cad">₹—</span></div>
     <span class="rate-sep">·</span>
     <div class="rate-item">USD $1 = <span id="rate-usd">₹—</span></div>
@@ -342,12 +367,13 @@ details.acc-card>summary.acc-summary:active{background:rgba(14,92,70,.06)}
 <!-- TABS -->
 <div class="tabs" role="tablist">
   <button class="tab active" onclick="showTab('dashboard',this)">📊 Dashboard</button>
-  <button class="tab" onclick="showTab('transfers',this)">🔁 Transfers</button>
   <button class="tab" onclick="showTab('budget',this)">🎯 Budgets</button>
-  <button class="tab" onclick="showTab('goals',this)">🏆 Goals</button>
   <button class="tab" onclick="showTab('income',this)">💚 Income</button>
   <button class="tab" onclick="showTab('expenses',this)">💸 Expenses</button>
+  <button class="tab" onclick="showTab('transfers',this)">🔁 Transfers</button>
+  <button class="tab" onclick="showTab('goals',this)">🏆 Goals</button>
   <button class="tab" onclick="showTab('convert',this)">💱 Convert</button>
+  <button class="tab" onclick="showTab('activity',this)">🕘 Activity</button>
 </div>
 
 <!-- DASHBOARD -->
@@ -554,9 +580,24 @@ details.acc-card>summary.acc-summary:active{background:rgba(14,92,70,.06)}
   </div>
 </div>
 
+<!-- ACTIVITY -->
+<div id="tab-activity" class="section">
+  <div class="month-nav">
+    <button class="btn-sm" onclick="changeMonth(-1)">← Prev</button>
+    <span class="month-label" id="act-month-label">—</span>
+    <button class="btn-sm" onclick="changeMonth(1)">Next →</button>
+    <button class="btn-sm" id="act-today-btn" onclick="goToToday()" style="border-color:#0E5C46;color:#0E5C46;font-size:12px">Today</button>
+  </div>
+  <div class="card">
+    <h3>🕘 Recent Activity</h3>
+    <div class="seg-group" id="act-filter-bar" style="margin-bottom:12px"></div>
+    <ul id="activity-list" style="list-style:none"></ul>
+  </div>
+</div>
+
 <!-- FOOTER -->
 <div class="app-footer">
-  © 2026 <strong style="color:#0E5C46">LedgerFlow</strong>. All Rights Reserved.<br>
+  © <span class="copy-year">2026</span> <strong style="color:#0E5C46">LedgerFlow</strong>. All Rights Reserved.<br>
   <span style="font-size:12px;color:var(--text-main);font-weight:600">Designed &amp; Developed by Arunachalam Palaniappan</span>
 </div>
 </div><!-- /wrap -->
@@ -617,6 +658,27 @@ details.acc-card>summary.acc-summary:active{background:rgba(14,92,70,.06)}
           <p style="font-size:13px;color:var(--text-sub);margin-bottom:10px;line-height:1.6">Totals across Dashboard, Charts, Alerts, Reports &amp; Backup summary will show in this currency. (Entering a budget or transaction still lets you pick its own currency.)</p>
           <select id="display-currency-sel" onchange="setDisplayCurrency(this.value)"></select>
         </div>
+      </div>
+    </details>
+
+    <details class="card acc-card">
+      <summary class="acc-summary"><h3>📈 Header Live Rates</h3><span class="acc-chevron">▾</span></summary>
+      <div class="acc-body">
+        <p style="font-size:13px;color:var(--text-sub);margin-bottom:12px;line-height:1.6">Choose which two live market rates appear in the green header at the top of the app. Each one shows how much of the <strong>To</strong> currency you get for 1 unit of the <strong>From</strong> currency. Defaults: CAD → INR and USD → INR.</p>
+        <label class="lbl" style="font-size:13px;color:var(--text-main)">Rate 1</label>
+        <div class="form-row" style="margin-bottom:4px">
+          <div><label class="lbl">From</label><select id="hdr-rate-from-0" onchange="onHeaderRateChange(0)"></select></div>
+          <div><label class="lbl">To</label><select id="hdr-rate-to-0" onchange="onHeaderRateChange(0)"></select></div>
+        </div>
+        <div id="hdr-rate-prev-0" style="font-size:12.5px;font-weight:700;color:#0E5C46;margin-bottom:14px"></div>
+        <label class="lbl" style="font-size:13px;color:var(--text-main)">Rate 2</label>
+        <div class="form-row" style="margin-bottom:4px">
+          <div><label class="lbl">From</label><select id="hdr-rate-from-1" onchange="onHeaderRateChange(1)"></select></div>
+          <div><label class="lbl">To</label><select id="hdr-rate-to-1" onchange="onHeaderRateChange(1)"></select></div>
+        </div>
+        <div id="hdr-rate-prev-1" style="font-size:12.5px;font-weight:700;color:#0E5C46;margin-bottom:14px"></div>
+        <button class="btn-sm" style="width:100%" onclick="resetHeaderRates()">↩️ Reset to Default (CAD → INR, USD → INR)</button>
+        <div id="hdr-rate-msg" style="margin-top:8px;font-size:13px;font-weight:600;text-align:center"></div>
       </div>
     </details>
 
@@ -911,8 +973,11 @@ function standardizeCurrencySelects(){
     if(val&&MAJOR_CURRENCIES.some(c=>c.code===val))el.value=val;
   });
   // Convert tab (From/To) also gets the full major-currency list — converting
-  // between, say, EUR and SGD is exactly what this tab is for.
-  ['conv-from','conv-to'].forEach(id=>{
+  // between, say, EUR and SGD is exactly what this tab is for. The Settings ▸
+  // Header Live Rates dropdowns share the same list (kept out of
+  // CURRENCY_SELECT_IDS on purpose: those get reset to the Display Currency in
+  // several places, whereas these hold the user's own From/To pair choices).
+  ['conv-from','conv-to','hdr-rate-from-0','hdr-rate-to-0','hdr-rate-from-1','hdr-rate-to-1'].forEach(id=>{
     const el=document.getElementById(id);if(!el)return;
     const val=el.value;
     el.innerHTML=currencyOptionsHTML(MAJOR_CURRENCIES);
@@ -1011,7 +1076,7 @@ function renderEmojiPicker(){
 }
 
 // ── STATE ─────────────────────────────────────────────────────────────────
-let INR_RATE=61.5, USD_RATE=0.73, USD_INR=84.0, rateTs='';
+let INR_RATE=61.5, USD_RATE=0.73, USD_INR=84.0, rateTs='', ratesReady=false;
 // FIX (Issue 11 – Add Major Currencies to Income/Expense/Convert): "units of
 // X per 1 CAD" for every currency MAJOR_CURRENCIES adds beyond CAD/INR/USD.
 // Seeded with rough fallback values (same idea as the INR_RATE/USD_RATE
@@ -1071,16 +1136,49 @@ function setDisplayCurrency(c){
 
 // ── PANELS ────────────────────────────────────────────────────────────────
 function dismissWelcome(){const el=document.getElementById('welcome-screen');if(!el)return;el.classList.add('wc-hidden');setTimeout(()=>{el.style.display='none';},350);}
-function openPanel(n){document.getElementById('panel-'+n).classList.add('open');const ov=document.getElementById('overlay-'+n);ov.style.display='block';requestAnimationFrame(()=>ov.classList.add('open'));document.body.style.overflow='hidden';if(n==='alerts')renderAlerts();if(n==='share')renderSharePanel();if(n==='settings'){const dc=document.getElementById('display-currency-sel');if(dc)dc.value=settings.displayCurrency||'CAD';applyTheme();renderPresetSettings();renderCreditLimitForm();renderCategoryList();renderDataSummary();}}
+function openPanel(n){document.getElementById('panel-'+n).classList.add('open');const ov=document.getElementById('overlay-'+n);ov.style.display='block';requestAnimationFrame(()=>ov.classList.add('open'));document.body.style.overflow='hidden';if(n==='alerts')renderAlerts();if(n==='share')renderSharePanel();if(n==='settings'){const dc=document.getElementById('display-currency-sel');if(dc)dc.value=settings.displayCurrency||'CAD';applyTheme();renderHeaderRateSettings();renderPresetSettings();renderCreditLimitForm();renderCategoryList();renderDataSummary();}}
 function closePanel(n){document.getElementById('panel-'+n).classList.remove('open');const ov=document.getElementById('overlay-'+n);ov.classList.remove('open');setTimeout(()=>{ov.style.display='none';document.body.style.overflow='';},260);}
 
 // ── DATE / CALENDAR ───────────────────────────────────────────────────────
+// Copyright year is never hardcoded: it's read from the device clock, so it rolls
+// over to the new year by itself (welcome screen + footer here; PDF and CSV
+// exports read the clock at the moment you export).
+function copyrightYear(){return new Date().getFullYear();}
+function updateCopyrightYear(){
+  const y=String(copyrightYear());
+  document.querySelectorAll('.copy-year').forEach(el=>{if(el.textContent!==y)el.textContent=y;});
+}
 function updateDateDisplay(){
+  updateCopyrightYear();
   const d=new Date();
   const el=document.getElementById('today-display');
   if(el)el.textContent='📅 '+d.toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
 }
 function goToToday(){const d=new Date();viewYear=d.getFullYear();viewMonth=d.getMonth();renderDashboard();}
+// ── FOLLOW THE DEVICE CLOCK / TIME ZONE ────────────────────────────────────
+// Every date in the app comes from the device's own clock and time zone
+// (new Date() / localDateStr()), so flying to another time zone is picked up
+// automatically. syncToDeviceClock() re-reads the clock on every tick AND the
+// moment the app comes back to the foreground (phones pause timers while the
+// app is in the background, which is exactly when a time-zone change happens),
+// then refreshes everything that depends on "today": header date, copyright
+// year, current-month view, auto-added recurring expenses, goal "days left",
+// and the default Date field on the Expense / Income / Transfer forms
+// (only if you haven't picked a different date yourself).
+let lastClockDay=localDateStr();
+async function syncToDeviceClock(){
+  updateDateDisplay();
+  await checkMonthRollover();
+  const today=localDateStr();
+  if(today!==lastClockDay){
+    const prev=lastClockDay;lastClockDay=today;
+    [['exp-date',editingExpId],['inc-date',editingIncId],['trf-date',editingTrfId]].forEach(([id,editing])=>{
+      const el=document.getElementById(id);if(!el||editing!=null)return;
+      if(!el.value||el.value===prev)el.value=today;
+    });
+    renderDashboard();renderGoalsList();
+  }
+}
 async function checkMonthRollover(){
   const d=new Date();const py=now.getFullYear(),pm=now.getMonth();
   if(d.getFullYear()!==py||d.getMonth()!==pm){
@@ -1092,11 +1190,24 @@ async function checkMonthRollover(){
 }
 
 // ── RATES ─────────────────────────────────────────────────────────────────
-async function fetchRate(){
+// fetchRate(minMs): pulls live rates. Returns true only if fresh rates were actually
+// received (false = network/service problem, so the app is showing saved/last-known
+// rates). rateFetching drives the spinning 🔄 in the header; minMs keeps the spinner
+// up long enough to be noticed even when the response is instant.
+let rateFetching=false;
+async function fetchRate(minMs){
+  const t0=Date.now();let ok=false;
+  rateFetching=true;renderHeaderRates();
   try{
-    const r=await fetch('https://api.exchangerate-api.com/v4/latest/CAD');
-    const d=await r.json();
+    const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),10000);
+    let d;
+    try{
+      const r=await fetch('https://api.exchangerate-api.com/v4/latest/CAD',{signal:ctl.signal,cache:'no-store'});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      d=await r.json();
+    }finally{clearTimeout(to);}
     if(d.rates?.INR&&d.rates?.USD){
+      ok=true;
       INR_RATE=+d.rates.INR.toFixed(2);USD_RATE=+d.rates.USD.toFixed(4);USD_INR=+(INR_RATE/USD_RATE).toFixed(2);
       // FIX (Issue 11 – Add Major Currencies to Income/Expense/Convert): this
       // response already includes every EXTRA_RATES currency, so pull them
@@ -1107,13 +1218,88 @@ async function fetchRate(){
     }
   }catch(_){
     try{const sv=await window.storage.get('ledgerflow_rate');if(sv){const o=JSON.parse(sv.value);INR_RATE=o.INR_RATE||61.5;USD_RATE=o.USD_RATE||0.73;USD_INR=o.USD_INR||84;rateTs=o.ts;if(o.EXTRA_RATES)Object.assign(EXTRA_RATES,o.EXTRA_RATES);}}catch(__){}}
+  const rem=(minMs||0)-(Date.now()-t0);if(rem>0)await new Promise(res=>setTimeout(res,rem));
+  rateFetching=false;ratesReady=true;
   updateRateDisplay();doConvert();
+  return ok;
 }
-function refreshRate(){fetchRate();}
+// Tap on the header rates (or the Convert tab's Refresh button): re-fetch and TELL the
+// user what happened — updated / already current / couldn't reach the service.
+async function refreshRate(){
+  if(rateFetching)return;
+  const snap=()=>JSON.stringify([INR_RATE,USD_RATE,EXTRA_RATES]);
+  const before=snap();
+  const ok=await fetchRate(800);
+  if(!ok)showToast('warning','⚠️ Couldn\'t reach the rate service — still showing your last saved rates. Check your connection and try again.');
+  else if(snap()===before)showToast('success',`🔄 Rates checked at ${rateTs} — already up to date (they refresh about once a day).`);
+  else showToast('success',`🔄 Live rates updated at ${rateTs}!`);
+}
+// ── HEADER LIVE RATES (customizable in Settings ▸ Header Live Rates) ─────────
+// The header shows two rate "slots", each a From→To currency pair chosen from
+// MAJOR_CURRENCIES. Values come from convertAmt(), which pivots through CAD using
+// the same live INR_RATE / USD_RATE / EXTRA_RATES the Convert tab uses, so the
+// header, the Convert tab and every conversion in the app always agree.
+const DEFAULT_HEADER_RATES=[{from:'CAD',to:'INR'},{from:'USD',to:'INR'}];
+function getHeaderRates(){
+  // Validates whatever is saved (older backups have none, a currency could
+  // someday be removed) and falls back to the default pair per slot.
+  const saved=Array.isArray(settings.headerRates)?settings.headerRates:[];
+  const valid=c=>MAJOR_CURRENCIES.some(m=>m.code===c);
+  return DEFAULT_HEADER_RATES.map((d,i)=>{
+    const r=saved[i];
+    return(r&&valid(r.from)&&valid(r.to)&&r.from!==r.to)?{from:r.from,to:r.to}:{...d};
+  });
+}
+function fmtRateVal(v){
+  if(!isFinite(v))return '—';
+  const d=v>=1?2:v>=0.01?4:6; // small rates (e.g. JPY → USD) need more decimals to be readable
+  return (+v.toFixed(d)).toLocaleString('en-US',{maximumFractionDigits:d});
+}
+// "$" is shared by CAD/USD and "¥" by CNY/JPY, so on the right-hand side of a rate
+// those get their code in front (USD $1 = CAD $1.37); unique symbols stay as-is
+// (CAD $1 = ₹61.5), which keeps the default header looking exactly as before.
+function rateRightSym(code){
+  const sym=currencySym(code);
+  return MAJOR_CURRENCIES.filter(m=>m.symbol===sym).length>1?`${code} ${sym}`:sym;
+}
+function renderHeaderRates(){
+  const el=document.getElementById('rates-display');if(!el)return;
+  const items=getHeaderRates().map((r,i)=>{
+    const val=ratesReady?fmtRateVal(convertAmt(1,r.from,r.to)):'—';
+    return `${i>0?'<span class="rate-sep">·</span>':''}<div class="rate-item">${i===0?'<span class="live-dot"></span> ':''}${r.from} ${currencySym(r.from)}1 = ${rateRightSym(r.to)}${val}</div>`;
+  }).join('');
+  el.innerHTML=items+`<span class="rate-refresh-ic${rateFetching?' rate-spin':''}" style="font-size:13px;color:rgba(255,255,255,.6);margin-left:2px">🔄</span>`;
+}
+function renderHeaderRateSettings(){
+  getHeaderRates().forEach((r,i)=>{
+    const f=document.getElementById('hdr-rate-from-'+i),t=document.getElementById('hdr-rate-to-'+i),p=document.getElementById('hdr-rate-prev-'+i);
+    if(f)f.value=r.from;
+    if(t)t.value=r.to;
+    if(p)p.textContent=ratesReady?`1 ${r.from} = ${fmtRateVal(convertAmt(1,r.from,r.to))} ${r.to}`:'';
+  });
+}
+function onHeaderRateChange(i){
+  const f=document.getElementById('hdr-rate-from-'+i),t=document.getElementById('hdr-rate-to-'+i),msg=document.getElementById('hdr-rate-msg');
+  if(!f||!t)return;
+  if(f.value===t.value){
+    if(msg){msg.style.color='#E24B4A';msg.textContent='⚠️ Pick two different currencies.';setTimeout(()=>{if(msg)msg.textContent='';},3000);}
+    showToast('warning','⚠️ Pick two different currencies for the header rate.');
+    renderHeaderRateSettings(); // snap the dropdowns back to the last valid pair
+    return;
+  }
+  const rates=getHeaderRates();rates[i]={from:f.value,to:t.value};
+  settings.headerRates=rates;saveAll();
+  renderHeaderRates();renderHeaderRateSettings();
+  showToast('success',`📈 Header rate ${i+1} set to ${f.value} → ${t.value}!`);
+}
+function resetHeaderRates(){
+  settings.headerRates=DEFAULT_HEADER_RATES.map(r=>({...r}));saveAll();
+  renderHeaderRates();renderHeaderRateSettings();
+  showToast('success','📈 Header rates reset to default!');
+}
 function updateRateDisplay(){
   const ts=rateTs?` · ${rateTs}`:'';
-  const h1=document.getElementById('rate-cad');if(h1)h1.textContent=`₹${INR_RATE}`;
-  const h2=document.getElementById('rate-usd');if(h2)h2.textContent=`₹${USD_INR}`;
+  renderHeaderRates();renderHeaderRateSettings();
   const c1=document.getElementById('conv-rate-cad');if(c1)c1.textContent=`1 CAD = ₹${INR_RATE}`;
   const c2=document.getElementById('conv-rate-usd');if(c2)c2.textContent=`1 USD = ₹${USD_INR}`;
   const upd=document.getElementById('rate-upd');if(upd)upd.textContent=rateTs?`Live market rate · Updated ${rateTs}`:'';
@@ -1344,7 +1530,7 @@ function saveCreditLimit(){
 }
 
 // ── NAV ───────────────────────────────────────────────────────────────────
-function showTab(tab,el){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.getElementById('tab-'+tab).classList.add('active');if(el){el.classList.add('active');el.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});}if(tab==='dashboard')renderDashboard();if(tab==='transfers'){if(editingTrfId==null){const tc=document.getElementById('trf-currency');if(tc)tc.value=settings.displayCurrency||'CAD';}renderAccountCards();renderTransferList();}if(tab==='budget'){const bc=document.getElementById('budget-currency');if(bc)bc.value=settings.displayCurrency||'CAD';renderBudgetForm();}if(tab==='income'){if(editingIncId==null){const ic=document.getElementById('inc-currency');if(ic)ic.value=settings.displayCurrency||'CAD';}renderIncomeList();}if(tab==='expenses'){if(editingExpId==null){const ec=document.getElementById('exp-currency');if(ec)ec.value=settings.displayCurrency||'CAD';}renderExpenseList();renderRecurringList();renderQuickAdd();}if(tab==='goals'){if(editingGoalId==null){const gc=document.getElementById('goal-currency');if(gc)gc.value=settings.displayCurrency||'CAD';}renderGoalsList();}if(tab==='convert')doConvert();}
+function showTab(tab,el){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.getElementById('tab-'+tab).classList.add('active');if(el){el.classList.add('active');el.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});}if(tab==='dashboard')renderDashboard();if(tab==='transfers'){if(editingTrfId==null){const tc=document.getElementById('trf-currency');if(tc)tc.value=settings.displayCurrency||'CAD';}renderAccountCards();renderTransferList();}if(tab==='budget'){const bc=document.getElementById('budget-currency');if(bc)bc.value=settings.displayCurrency||'CAD';renderBudgetForm();}if(tab==='income'){if(editingIncId==null){const ic=document.getElementById('inc-currency');if(ic)ic.value=settings.displayCurrency||'CAD';}renderIncomeList();}if(tab==='expenses'){if(editingExpId==null){const ec=document.getElementById('exp-currency');if(ec)ec.value=settings.displayCurrency||'CAD';}renderExpenseList();renderRecurringList();renderQuickAdd();}if(tab==='goals'){if(editingGoalId==null){const gc=document.getElementById('goal-currency');if(gc)gc.value=settings.displayCurrency||'CAD';}renderGoalsList();}if(tab==='convert')doConvert();if(tab==='activity')renderActivityTab();}
 function changeMonth(d){viewMonth+=d;if(viewMonth<0){viewMonth=11;viewYear--;}if(viewMonth>11){viewMonth=0;viewYear++;}renderDashboard();}
 function openMonthPicker(){const inp=document.getElementById('month-jump');if(!inp)return;inp.value=viewYear+'-'+String(viewMonth+1).padStart(2,'0');if(inp.showPicker){try{inp.showPicker();return;}catch(_){}}inp.click();}
 function jumpToMonth(val){if(!val)return;const[y,m]=val.split('-').map(Number);if(!y||!m)return;viewYear=y;viewMonth=m-1;renderDashboard();}
@@ -1356,6 +1542,7 @@ function renderDashboard(){
   const d=new Date();const isToday=viewYear===d.getFullYear()&&viewMonth===d.getMonth();
   const tb=document.getElementById('today-btn');if(tb)tb.style.display=isToday?'none':'inline-flex';
   document.getElementById('month-label').textContent=MONTHS[viewMonth]+' '+viewYear;
+  renderActivityTab();
 
   const exps=getExp(),inc=getInc().filter(i=>!i.pending);
   const tE=exps.reduce((s,e)=>s+spendCAD(e),0),tI=inc.reduce((s,e)=>s+toCAD(e.amount,e.currency),0);
@@ -1396,19 +1583,41 @@ function renderDashboard(){
   const all=[...inc.map(e=>({...e,_t:'i'})),...exps.map(e=>({...e,_t:'e'}))].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,8);
   const rl=document.getElementById('recent-list');
   if(!all.length){rl.innerHTML='<div class="empty">No activity yet</div>';return;}
-  rl.innerHTML=all.map(e=>{
+  rl.innerHTML=all.map(activityItemHtml).join('');
+  updateBadge();
+}
+
+// One activity row (income or expense). Shared by the Dashboard's Recent Activity
+// card and the Activity tab so both always look identical.
+function activityItemHtml(e){
     const isI=e._t==='i';
     const k=isI?(e.receivedIn||'chequing'):(e.payMethod||'cash');
     return `<li class="list-item"><span style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:700;color:#163C2E;font-size:14px">${isI?e.source:e.cat}</span><span style="font-size:11px;color:#aaa">${e.note||''} · ${e.date}</span><span class="pay-badge" style="background:${PAY_BG[k]};color:${PAY_C[k]}">${PAY_L[k]}</span></span><span style="font-weight:700;color:${isI?'#0E5C46':'#D85A30'};white-space:nowrap">${isI?'+':'-'}${dispAmtConv(e)}</span></li>`;
-  }).join('');
-  updateBadge();
+}
+let activityFilter='all';
+function setActivityFilter(f){activityFilter=f;renderActivityTab();}
+// Activity tab: the full list for the month being viewed (the Dashboard card only shows the latest 8),
+// with the same month navigation as the Dashboard and an All / Income / Expenses filter.
+function renderActivityTab(){
+  const lbl=document.getElementById('act-month-label');if(!lbl)return;
+  lbl.textContent=MONTHS[viewMonth]+' '+viewYear;
+  const d=new Date();const isToday=viewYear===d.getFullYear()&&viewMonth===d.getMonth();
+  const tb=document.getElementById('act-today-btn');if(tb)tb.style.display=isToday?'none':'inline-flex';
+  const all=[...getInc().filter(i=>!i.pending).map(e=>({...e,_t:'i'})),...getExp().map(e=>({...e,_t:'e'}))].sort((a,b)=>(new Date(b.date)-new Date(a.date))||((b.id||0)-(a.id||0)));
+  const counts={all:all.length,i:all.filter(e=>e._t==='i').length,e:all.filter(e=>e._t==='e').length};
+  const defs=[['all','All'],['i','Income'],['e','Expenses']];
+  const bar=document.getElementById('act-filter-bar');
+  if(bar)bar.innerHTML=defs.map(([k,l])=>`<button class="seg-btn${activityFilter===k?' seg-active':''}" onclick="setActivityFilter('${k}')">${l} (${counts[k]})</button>`).join('');
+  const list=document.getElementById('activity-list');if(!list)return;
+  const rows=activityFilter==='all'?all:all.filter(e=>e._t===activityFilter);
+  list.innerHTML=rows.length?rows.map(activityItemHtml).join(''):`<div class="empty">${all.length?'Nothing in this view':'No activity in '+MONTHS[viewMonth]+' '+viewYear}</div>`;
 }
 
 // ── NET WORTH SNAPSHOT ───────────────────────────────────────────────────
 function renderNetWorth(){
   const el=document.getElementById('nw-banner');if(!el)return;
   const nw=ACCTS.reduce((s,a)=>s+calcBalance(a.key),0);
-  el.innerHTML=`<div><div style="font-size:11px;font-weight:700;color:#533FAA;text-transform:uppercase;letter-spacing:.05em">💎 Net Worth</div><div style="font-size:11px;color:var(--text-sub);margin-top:2px">All accounts combined</div></div><div style="text-align:right"><div style="font-size:22px;font-weight:700;color:${nw<0?'#E24B4A':'#533FAA'}">${nw<0?'-':''}${fmtCad(Math.abs(nw))}</div><div style="font-size:11px;color:var(--text-sub)">${fmtSecondary(Math.abs(nw))}</div></div>`;
+  el.innerHTML=`<div><div class="banner-title">💎 Net Worth</div><div style="font-size:11px;color:var(--text-sub);margin-top:2px">All accounts combined</div></div><div class="banner-right"><div class="banner-amt${nw<0?' neg':''}">${nw<0?'-':''}${fmtCad(Math.abs(nw))}</div><div style="font-size:11px;color:var(--text-sub)">${fmtSecondary(Math.abs(nw))}</div></div>`;
 }
 
 // ── SAFE-TO-SPEND ─────────────────────────────────────────────────────────
@@ -1417,7 +1626,7 @@ function renderSafeToSpend(tI,tB){
   if(tI===undefined){tI=getInc().filter(i=>!i.pending).reduce((s,e)=>s+toCAD(e.amount,e.currency),0);}
   if(tB===undefined){tB=Object.values(memBudgets).reduce((a,b)=>a+b,0);}
   const sts=tI-tB;
-  el.innerHTML=`<div><div style="font-size:11px;font-weight:700;color:#073D2E;text-transform:uppercase;letter-spacing:.05em">💡 Safe to Spend</div><div style="font-size:11px;color:var(--text-sub);margin-top:2px">Income minus budgeted bills, ${MONTHS[viewMonth]}</div></div><div style="text-align:right"><div style="font-size:22px;font-weight:700;color:${sts<0?'#E24B4A':'#073D2E'}">${sts<0?'-':''}${fmtCad(Math.abs(sts))}</div><div style="font-size:11px;color:var(--text-sub)">${fmtSecondary(Math.abs(sts))}</div></div>`;
+  el.innerHTML=`<div><div class="banner-title">💡 Safe to Spend</div><div style="font-size:11px;color:var(--text-sub);margin-top:2px">Income minus budgeted bills, ${MONTHS[viewMonth]}</div></div><div class="banner-right"><div class="banner-amt${sts<0?' neg':''}">${sts<0?'-':''}${fmtCad(Math.abs(sts))}</div><div style="font-size:11px;color:var(--text-sub)">${fmtSecondary(Math.abs(sts))}</div></div>`;
 }
 
 // ── INCOME ────────────────────────────────────────────────────────────────
@@ -2251,13 +2460,15 @@ function exportPDF(){
   const catT={};exps.forEach(e=>{const v=spendCAD(e);catT[e.cat]=(catT[e.cat]||0)+v;});
   const tB=Object.keys(catT).reduce((a,name)=>a+(memBudgets[name]||0),0);
   const primCur=settings.displayCurrency||'CAD',secCur=primCur==='INR'?'CAD':'INR';
+  // PDF header rates follow whatever is chosen in Settings ▸ Header Live Rates (same values as the app header).
+  const hdrRateTxt=getHeaderRates().map(r=>`1 ${r.from}=${rateRightSym(r.to)}${fmtRateVal(convertAmt(1,r.from,r.to))}`).join(' · ');
   const win=window.open('','_blank');
   if(!win){document.getElementById('export-msg').innerHTML='<span style="color:#E24B4A">Pop-up blocked.</span>';showToast('warning','⚠️ Pop-up blocked — please allow pop-ups to view the report.');return;}
   const acctCards=ACCTS.map(a=>{const bal=calcBalance(a.key);return `<div style="flex:1;min-width:130px;border-left:4px solid ${a.color};background:${a.bg};padding:12px 14px;border-radius:10px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:${a.color};margin-bottom:4px">${a.icon} ${a.label}</div><div style="font-size:18px;font-weight:700;color:${bal<0?'#E24B4A':a.color}">${fmtCad(bal)}</div><div style="font-size:11px;color:#888;margin-top:2px">${fmtSecondary(bal)}</div></div>`;}).join('');
   const mkExpSection=(key,label,col)=>{const rows=exps.filter(e=>(e.payMethod||'cash')===key);if(!rows.length)return '';const tot=rows.reduce((s,e)=>s+toCAD(e.amount,e.currency),0);return `<div style="margin-top:16px"><div style="background:${col};color:#fff;font-size:13px;font-weight:700;text-transform:uppercase;padding:8px 14px;border-radius:8px 8px 0 0">${label}</div><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th style="text-align:right">Amount (${primCur})</th><th style="text-align:right">Amount (${secCur})</th></tr></thead><tbody>${rows.map((e,i)=>`<tr style="background:${i%2===0?'#fff':'#FCF8ED'}"><td>${fmtDate(e.date)}</td><td>${e.note||'—'}</td><td>${e.cat}</td><td style="text-align:right;font-weight:600">${fmtCad(toCAD(e.amount,e.currency))}</td><td style="text-align:right">${fmtSecondary(toCAD(e.amount,e.currency))}</td></tr>`).join('')}<tr style="background:#f0f0f0;font-weight:700"><td colspan="3">Total — ${label}</td><td style="text-align:right;color:${col}">${fmtCad(tot)}</td><td style="text-align:right">${fmtSecondary(tot)}</td></tr></tbody></table></div>`;};
   const budgetRows=CATS.filter(c=>catT[c.name]>0).map((c,i)=>{const s=catT[c.name],b=memBudgets[c.name];if(!b)return `<tr style="background:${i%2===0?'#fff':'#FCF8ED'}"><td>${c.name}</td><td style="text-align:right;color:#aaa">No budget</td><td style="text-align:right;font-weight:600">${fmtCad(s)}</td><td style="text-align:right;color:#aaa">—</td><td style="text-align:right;color:#aaa">—</td></tr>`;const p=Math.round(s/b*100);const over=s>b;const overPct=over?+((s-b)/b*100).toFixed(1):null;const col=over?'#E24B4A':p>80?'#BA7517':'#073D2E';const remain=over?`-${fmtCad(s-b)}`:fmtCad(b-s);return `<tr style="background:${i%2===0?'#fff':'#FCF8ED'}"><td>${c.name}</td><td style="text-align:right">${fmtCad(b)}</td><td style="text-align:right;font-weight:600">${fmtCad(s)}</td><td style="text-align:right;font-weight:700;color:${col}">${remain}</td><td style="text-align:right;font-weight:700;color:${col}">${over?`${overPct}% over`:`${p}%`}</td></tr>`;}).join('');
   win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LedgerFlow — ${name}</title><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Trebuchet MS',Arial,sans-serif;background:#fff;color:#163C2E;font-size:14px;padding:24px;max-width:860px;margin:0 auto}.hdr{background:linear-gradient(135deg,#0E5C46,#073D2E);color:#fff;padding:18px 26px 20px;border-radius:12px;margin-bottom:20px;text-align:center}.hdr-brand-row{display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;margin-bottom:3px}.hdr-logo-mark{flex-shrink:0;width:24px;height:24px}.hdr-title{font-size:28px;font-weight:700;color:#FBF3DE;letter-spacing:.01em;line-height:1}.hdr-title em{font-style:italic;color:#F4D35E;font-weight:700}.hdr-tagline{font-size:13px;font-weight:700;letter-spacing:.06em;color:#F4D35E;text-transform:uppercase;opacity:.92;line-height:1;margin-bottom:9px}.hdr .sub{font-size:13px;opacity:.85;line-height:1.7;text-align:center}.pill{display:inline-block;background:rgba(255,255,255,.22);border-radius:20px;padding:4px 13px;font-size:12px;font-weight:700;margin-top:7px}.msg-box{background:#F3E8C8;border-left:4px solid #0E5C46;padding:11px 15px;border-radius:8px;font-size:13px;color:#073D2E;margin-bottom:18px;font-style:italic}.sum-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}.sum-box{border-radius:10px;padding:14px;text-align:center}.sum-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;color:#555}.sum-val{font-size:21px;font-weight:700}.sum-sub{font-size:12px;color:#888;margin-top:4px}.sec-hdr{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#fff;padding:8px 13px;border-radius:7px;margin-top:20px;margin-bottom:8px}table{width:100%;border-collapse:collapse;font-size:13px}th{background:#555;color:#fff;padding:7px 9px;text-align:left;font-size:12px;font-weight:700}td{padding:7px 9px;border-bottom:1px solid #f0f0f0}.footer{margin-top:28px;padding-top:14px;border-top:2px solid #F3E8C8;font-size:12px;color:#888;text-align:center;line-height:2}@media print{.no-print{display:none}}</style></head><body>
-<div class="hdr"><div class="hdr-brand-row"><svg class="hdr-logo-mark" viewBox="0 0 120 110" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M28 18 L28 88 L58 88" fill="none" stroke="#FBF3DE" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M66 18 L66 88 M66 18 L100 18 M66 50 L92 50" fill="none" stroke="#FBF3DE" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 62 C10 50 14 34 28 28 C34 42 30 58 18 62 Z" fill="#7FBF8E"/><path d="M78 46 L104 16 M104 16 L92 18 M104 16 L100 28" fill="none" stroke="#F4D35E" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="hdr-title">Ledger<em>Flow</em></span></div><div class="hdr-tagline">Track · Plan · Save · Grow</div><div class="sub"><strong>${name}</strong> · ${city} · Amounts shown in ${primCur} (ref. ${secCur}) · 1 CAD=₹${INR_RATE} · 1 USD=₹${USD_INR}</div><div class="hdr-pill-row"><div class="pill">📅 ${def.label}</div></div></div>
+<div class="hdr"><div class="hdr-brand-row"><svg class="hdr-logo-mark" viewBox="0 0 120 110" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M28 18 L28 88 L58 88" fill="none" stroke="#FBF3DE" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M66 18 L66 88 M66 18 L100 18 M66 50 L92 50" fill="none" stroke="#FBF3DE" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 62 C10 50 14 34 28 28 C34 42 30 58 18 62 Z" fill="#7FBF8E"/><path d="M78 46 L104 16 M104 16 L92 18 M104 16 L100 28" fill="none" stroke="#F4D35E" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="hdr-title">Ledger<em>Flow</em></span></div><div class="hdr-tagline">Track · Plan · Save · Grow</div><div class="sub"><strong>${name}</strong> · ${city} · Amounts shown in ${primCur} (ref. ${secCur}) · ${hdrRateTxt}</div><div class="hdr-pill-row"><div class="pill">📅 ${def.label}</div></div></div>
 ${rptMsg?`<div class="msg-box">💬 ${rptMsg}</div>`:''}
 <div class="sum-grid"><div class="sum-box" style="background:#F3E8C8"><div class="sum-label">💚 Total Income</div><div class="sum-val" style="color:#0E5C46">${fmtCad(tI)}</div><div class="sum-sub">${fmtSecondary(tI)}</div></div><div class="sum-box" style="background:#FFF5F1"><div class="sum-label">💸 Total Expenses</div><div class="sum-val" style="color:#D85A30">${fmtCad(tE)}</div><div class="sum-sub">${fmtSecondary(tE)}</div></div><div class="sum-box" style="background:${net>=0?'#F3E8C8':'#FFF3F3'}"><div class="sum-label">${net>=0?'💰 Saved':'⚠️ Overspent'}</div><div class="sum-val" style="color:${net>=0?'#0E5C46':'#E24B4A'}">${net<0?'-':''}${fmtCad(Math.abs(net))}</div><div class="sum-sub">${fmtSecondary(Math.abs(net))}</div></div></div>
 <div class="sec-hdr" style="background:#163C2E">🏦 Account Balances</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px">${acctCards}</div>
@@ -2267,7 +2478,7 @@ ${rptMsg?`<div class="msg-box">💬 ${rptMsg}</div>`:''}
 ${mkExpSection('chequing','🏦 Chequing Account','#378ADD')}${mkExpSection('savings','💰 Savings Account','#0E5C46')}${mkExpSection('creditCard','💳 Credit Card','#D85A30')}${mkExpSection('cash','💵 Cash','#EF9F27')}${!exps.length?'<p style="text-align:center;color:#aaa;padding:18px;background:#FCF8ED;border-radius:8px">No expenses this period</p>':''}
 <div class="sec-hdr" style="background:#533FAA">📊 Spending by Category</div>
 <table><thead><tr><th>Category</th><th style="text-align:right">Budget</th><th style="text-align:right">Spent (${primCur})</th><th style="text-align:right">Remaining</th><th style="text-align:right">Status</th></tr></thead><tbody>${budgetRows||'<tr><td colspan="5" style="text-align:center;color:#aaa;padding:12px">No expenses</td></tr>'}${Object.keys(catT).length?`<tr style="background:#f0f0f0;font-weight:700"><td>Grand Total</td><td style="text-align:right">${fmtCad(tB)}</td><td style="text-align:right">${fmtCad(tE)}</td><td style="text-align:right;color:${tB-tE<0?'#E24B4A':'#073D2E'}">${tB-tE<0?`-${fmtCad(tE-tB)}`:fmtCad(tB-tE)}</td><td></td></tr>`:''}</tbody></table>
-<div class="footer">© 2026 <strong style="color:#0E5C46">LedgerFlow</strong>. All Rights Reserved.<br>Designed &amp; Developed by <strong style="color:#0E5C46">Arunachalam Palaniappan</strong><br><span style="font-size:11px">Reported in ${primCur} · 1 CAD=₹${INR_RATE} · 1 USD=₹${USD_INR} · ${new Date().toLocaleDateString('en-CA',{year:'numeric',month:'long',day:'numeric'})}</span></div>
+<div class="footer">© ${new Date().getFullYear()} <strong style="color:#0E5C46">LedgerFlow</strong>. All Rights Reserved.<br>Designed &amp; Developed by <strong style="color:#0E5C46">Arunachalam Palaniappan</strong><br><span style="font-size:11px">Reported in ${primCur} · ${new Date().toLocaleDateString('en-CA',{year:'numeric',month:'long',day:'numeric'})}</span></div>
 <div class="no-print" style="text-align:center;margin-top:18px;padding-bottom:10px"><button onclick="window.print()" style="background:#D85A30;color:#fff;border:none;padding:13px 30px;border-radius:9px;font-size:16px;cursor:pointer;font-family:'Trebuchet MS',Arial;font-weight:700">🖨️ Print / Save as PDF</button></div>
 </body></html>`);win.document.close();
   document.getElementById('export-msg').innerHTML=`<span style="color:#D85A30">✅ "${def.title}" opened — tap Print → Save as PDF.</span>`;
@@ -2331,14 +2542,19 @@ function downloadCSV(){
   const data=[];
   allInc().forEach(e=>data.push([e.date,'Income',e.source,e.amount,e.currency,fromCAD(toCAD(e.amount,e.currency),primCur).toFixed(dec),(PAY_L[e.receivedIn||'chequing']||'').replace(/^\S+\s/,''),e.note||'']));
   allExp().forEach(e=>data.push([e.date,'Expense',e.cat,e.amount,e.currency,fromCAD(toCAD(e.amount,e.currency),primCur).toFixed(dec),(PAY_L[e.payMethod||'cash']||'').replace(/^\S+\s/,''),e.note||'']));
-  if(!data.length){setCsvMsg('<span style="color:#EF9F27">⚠️ No income or expenses to export yet.</span>');showToast('warning','⚠️ No income or expenses to export yet.');return;}
+  // No entries yet? Still export — the file gets the full column layout, a short note and the
+  // copyright line, so you can open it and preview the format before you have any data.
+  const isEmpty=!data.length;
   data.sort((a,b)=>new Date(a[0])-new Date(b[0]));
   const header=['Date','Type','Category / Source','Amount','Currency',`Amount (${primCur})`,'Account','Note'];
-  const csv=[header,...data].map(r=>r.map(csvEsc).join(',')).join('\r\n');
+  // Copyright line after a blank spacer row, year taken from the clock at export time.
+  const copyRow=[`© ${copyrightYear()} LedgerFlow. All Rights Reserved. Designed & Developed by Arunachalam Palaniappan`];
+  const body=isEmpty?[['No transactions recorded yet — add income or expenses in LedgerFlow and export again.']]:data;
+  const csv=[header,...body,[],copyRow].map(r=>r.map(csvEsc).join(',')).join('\r\n');
   const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='LedgerFlow_'+localDateStr()+'.csv';document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(a.href);
-  setCsvMsg('<span style="color:#0E5C46">✅ CSV exported!</span>');
-  showToast('success','📊 CSV exported!');
+  if(isEmpty){setCsvMsg('<span style="color:#0E5C46">✅ Blank CSV exported — no entries yet, so it shows the layout only.</span>');showToast('info','📊 Blank CSV exported — no entries yet, so it shows the layout only.');}
+  else{setCsvMsg('<span style="color:#0E5C46">✅ CSV exported!</span>');showToast('success','📊 CSV exported!');}
 }
 // ── FIX (Issue 3b-ii – Restore Persistence) ────────────────────────────────
 // saveAll() only ever writes the CURRENTLY VIEWED month's expense/income
@@ -2398,6 +2614,8 @@ function alignViewPeriodToData(){
   viewYear=best[0];viewMonth=best[1];
 }
 function recalculateAll(){
+  renderHeaderRates();     // header live rates (restored from backup settings)
+  renderHeaderRateSettings();
   renderCategoryList();    // Settings ▸ Category Management list
   renderCategorySelects(); // Add Expense / Quick-Add Preset category <select>s
   renderDashboard();       // metrics, budget bars, safe-to-spend, account cards, credit utilization %
@@ -2522,6 +2740,7 @@ async function resetAllData(){
   cancelEditCategory();
   applyTheme();
   updateBadge();
+  renderHeaderRates();renderHeaderRateSettings();
   renderDashboard();renderBudgetForm();renderDataSummary();renderRecurringList();renderGoalsList();cancelEditPreset();renderQuickAdd();renderPresetSettings();renderCreditLimitForm();renderSplitsBanner();renderCategoryList();renderCategorySelects();
   if(msg){msg.innerHTML='<span style="color:#0E5C46">✅ All data cleared.</span>';setTimeout(()=>{if(msg)msg.textContent='';},5000);}
   showToast('info','🗑️ All data cleared — starting fresh.');
@@ -2544,12 +2763,15 @@ function renderBudgetForm(){
   // now be set to JPY too, so it needs the same zero-decimal treatment INR
   // already gets here.
   const zeroDec=cur==='INR'||cur==='JPY';
-  document.getElementById('budget-form').innerHTML=CATS.map(c=>{
+  // One shared grid (see .budget-form-grid): label column = widest label, so every
+  // input box lines up perfectly with the "Restaurant & Entertainment" row.
+  document.getElementById('budget-form').innerHTML='<div class="budget-form-grid">'+CATS.map(c=>{
     const stored=memBudgets[c.name]||0;
     const disp=stored>0?fromCAD(stored,cur):0;
     const dispVal=disp>0?(zeroDec?Math.round(disp):+disp.toFixed(2)):'';
-    return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><label style="font-size:13px;min-width:175px;color:#163C2E;font-weight:600">${c.name}</label><div style="position:relative;flex:1"><span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;color:#aaa;pointer-events:none">${sym}</span><input type="number" id="bgt-${c.name.replace(/[^a-z0-9]/gi,'_')}" value="${dispVal}" placeholder="Enter budget" min="0" inputmode="decimal" style="padding-left:40px" oninput="updateBudgetTotal()"></div></div>`;
-  }).join('');
+    const inpId='bgt-'+c.name.replace(/[^a-z0-9]/gi,'_');
+    return `<label class="budget-form-label" for="${inpId}">${c.name}</label><div style="position:relative"><span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;color:#aaa;pointer-events:none">${sym}</span><input type="number" id="${inpId}" value="${dispVal}" placeholder="Enter budget" min="0" inputmode="decimal" style="padding-left:40px" oninput="updateBudgetTotal()"></div>`;
+  }).join('')+'</div>';
   updateBudgetTotal();
 }
 function updateBudgetTotal(){
@@ -2634,6 +2856,7 @@ function doConvert(){
   standardizeCurrencySelects();
   CURRENCY_SELECT_IDS.forEach(id=>{const el=document.getElementById(id);if(el)el.value=settings.displayCurrency||'CAD';});
   applyTheme();
+  renderHeaderRates();renderHeaderRateSettings();
   renderCategorySelects();
   renderCategoryList();
 
@@ -2644,8 +2867,9 @@ function doConvert(){
   await fetchRate();
 
   // Check month rollover (and generate any newly-due recurring expenses) every 60s
-  setInterval(checkMonthRollover,60000);
-  // Update date display every 60s
-  setInterval(updateDateDisplay,60000);
+  setInterval(syncToDeviceClock,60000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncToDeviceClock();});
+  window.addEventListener('focus',syncToDeviceClock);
+  window.addEventListener('pageshow',syncToDeviceClock);
 })();
 </script>
