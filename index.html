@@ -280,13 +280,14 @@ select:focus,input:focus{outline:none;border-color:#0E5C46;box-shadow:0 0 0 3px 
 }
 /* ── RESPONSIVE: Small mobile 390px- ── */
 @media(max-width:600px){
-  /* brand left, buttons right in one row, so the title never sits under the buttons */
-  .header-title-row{justify-content:space-between;gap:8px}
-  .header-btns{position:static;transform:none;gap:6px;flex-shrink:0}
-  .hdr-btn{width:36px;height:36px;font-size:16px}
-  .header-brand{max-width:none;min-width:0;gap:6px}
-  .header-logo-mark{width:24px;height:24px}
-  .header-brand .wm-main{font-size:24px}
+  /* Phone: title + tagline stay CENTERED exactly as on desktop. Only the three header buttons get smaller
+     (26px) and the wordmark scales with the screen width so it always fits between them. Nothing moves. */
+  .header-btns{gap:3px}
+  .hdr-btn{width:26px;height:26px;font-size:13px;border-width:1px}
+  .notif-badge{font-size:8px;min-width:12px;height:12px;padding:0 2px;top:-4px;right:-4px}
+  .header-brand{--bf:clamp(12px,calc((100vw - 254px)/6.96),24px);gap:calc(var(--bf)*.25);max-width:none}
+  .header-logo-mark{width:var(--bf);height:var(--bf)}
+  .header-brand .wm-main{font-size:var(--bf)}
 }
 @media(max-width:390px){
   .header h1{font-size:18px}
