@@ -137,6 +137,7 @@ select:focus,input:focus{outline:none;border-color:#0E5C46;box-shadow:0 0 0 3px 
 .snapshot-banner{border-radius:12px;padding:.85rem 1.1rem;margin-bottom:9px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .nw-banner{background:linear-gradient(135deg,rgba(127,119,221,.24),rgba(83,63,170,.14));border:1.5px solid rgba(127,119,221,.45);box-shadow:0 2px 10px var(--shadow)}
 .sts-banner{background:linear-gradient(135deg,rgba(14,92,70,.22),rgba(15,110,86,.13));border:1.5px solid rgba(14,92,70,.4);box-shadow:0 2px 10px var(--shadow)}
+.day-row{display:flex;align-items:center;gap:8px;margin-bottom:1.1rem}
 .splits-banner{background:linear-gradient(135deg,rgba(79,176,198,.16),rgba(79,176,198,.06));border:1px solid rgba(79,176,198,.3)}
 /* Net Worth + Safe to Spend text is theme-aware (CSS variables below) instead of
    hardcoded dark hex colors, so it stays readable in both Light and Dark. */
@@ -278,6 +279,15 @@ select:focus,input:focus{outline:none;border-color:#0E5C46;box-shadow:0 0 0 3px 
   .panel{width:min(680px,100vw)}
 }
 /* ── RESPONSIVE: Small mobile 390px- ── */
+@media(max-width:600px){
+  /* brand left, buttons right in one row, so the title never sits under the buttons */
+  .header-title-row{justify-content:space-between;gap:8px}
+  .header-btns{position:static;transform:none;gap:6px;flex-shrink:0}
+  .hdr-btn{width:36px;height:36px;font-size:16px}
+  .header-brand{max-width:none;min-width:0;gap:6px}
+  .header-logo-mark{width:24px;height:24px}
+  .header-brand .wm-main{font-size:24px}
+}
 @media(max-width:390px){
   .header h1{font-size:18px}
   .rate-item{font-size:14px}
@@ -386,6 +396,12 @@ details.acc-card>summary.acc-summary:active{background:rgba(14,92,70,.06)}
     <input type="month" id="month-jump" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none" onchange="jumpToMonth(this.value)">
     <button class="btn-sm" id="today-btn" onclick="goToToday()" style="border-color:#0E5C46;color:#0E5C46;font-size:12px">Today</button>
   </div>
+  <div class="day-row">
+    <label class="lbl" for="dash-date" style="margin:0;white-space:nowrap">📆 Specific day</label>
+    <input type="date" id="dash-date" onchange="setViewDay(this.value)" style="flex:1;min-width:0">
+    <button class="btn-sm" id="dash-date-clear" onclick="setViewDay('')" style="display:none">✕ Clear</button>
+  </div>
+  <div class="snapshot-banner splits-banner" id="day-banner" style="display:none"></div>
   <div class="snapshot-banner nw-banner" id="nw-banner"></div>
   <div class="snapshot-banner sts-banner" id="sts-banner"></div>
   <div class="metric-grid" id="metrics"></div>
@@ -398,9 +414,9 @@ details.acc-card>summary.acc-summary:active{background:rgba(14,92,70,.06)}
     <p style="font-size:12px;color:var(--text-sub);margin-bottom:8px">From splits logged via the split toggle when adding an expense.</p>
     <div id="dash-splits-by-person"></div>
   </div>
-  <div class="card"><h3>Income vs Expenses</h3><div style="position:relative;height:175px"><canvas id="barChart"></canvas></div></div>
-  <div class="card"><h3>Spending by Category</h3><div style="position:relative;height:190px"><canvas id="pieChart"></canvas></div><div id="pie-legend" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:12px"></div></div>
-  <div class="card"><h3>Budget Progress</h3><div id="budget-progress"></div></div>
+  <div class="card"><h3 id="h-bar">Income vs Expenses</h3><div style="position:relative;height:175px"><canvas id="barChart"></canvas></div></div>
+  <div class="card"><h3 id="h-pie">Spending by Category</h3><div style="position:relative;height:190px"><canvas id="pieChart"></canvas></div><div id="pie-legend" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:12px"></div></div>
+  <div class="card"><h3 id="h-bp">Budget Progress</h3><div id="budget-progress"></div></div>
 </div>
 
 <!-- TRANSFERS -->
@@ -556,16 +572,6 @@ details.acc-card>summary.acc-summary:active{background:rgba(14,92,70,.06)}
 <div id="tab-convert" class="section">
   <div class="card">
     <h3>Currency Converter</h3>
-    <div style="background:#FBF3DE;border-radius:10px;padding:10px 14px;margin-bottom:14px;border:1px solid rgba(14,92,70,.2)">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
-        <div>
-          <div style="font-size:15px;font-weight:700;color:#0E5C46" id="conv-rate-cad">1 CAD = ₹—</div>
-          <div style="font-size:15px;font-weight:700;color:#D85A30;margin-top:3px" id="conv-rate-usd">1 USD = ₹—</div>
-        </div>
-        <button class="btn-sm" onclick="refreshRate()">🔄 Refresh</button>
-      </div>
-      <div id="rate-upd" style="font-size:11px;color:#aaa;margin-top:4px"></div>
-    </div>
     <div style="margin-bottom:12px"><label class="lbl">Amount</label><input type="number" id="conv-amount" placeholder="100" oninput="doConvert()" inputmode="decimal"></div>
     <div class="form-row">
       <div><label class="lbl">From</label><select id="conv-from" onchange="doConvert()"><option value="CAD">🇨🇦 CAD $</option><option value="USD">🇺🇸 USD $</option><option value="INR">🇮🇳 INR ₹</option></select></div>
@@ -587,15 +593,15 @@ details.acc-card>summary.acc-summary:active{background:rgba(14,92,70,.06)}
     <button class="btn-sm" onclick="changeMonth(1)">Next →</button>
     <button class="btn-sm" onclick="openMonthPicker('act-month-jump')" title="Jump to a month/year" style="font-size:15px">📅</button>
     <input type="month" id="act-month-jump" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none" onchange="jumpToMonth(this.value)">
-    <button class="btn-sm" id="act-today-btn" onclick="actGoToToday()" style="border-color:#0E5C46;color:#0E5C46;font-size:12px">Today</button>
+    <button class="btn-sm" id="act-today-btn" onclick="goToToday()" style="border-color:#0E5C46;color:#0E5C46;font-size:12px">Today</button>
+  </div>
+  <div class="day-row">
+    <label class="lbl" for="act-date" style="margin:0;white-space:nowrap">📆 Specific day</label>
+    <input type="date" id="act-date" onchange="setViewDay(this.value)" style="flex:1;min-width:0">
+    <button class="btn-sm" id="act-date-clear" onclick="setViewDay('')" style="display:none">✕ Clear</button>
   </div>
   <div class="card">
     <h3>🕘 Recent Activity</h3>
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
-      <label class="lbl" for="act-date" style="margin:0;white-space:nowrap">📆 Specific day</label>
-      <input type="date" id="act-date" onchange="setActivityDate(this.value)" style="flex:1;min-width:0">
-      <button class="btn-sm" id="act-date-clear" onclick="setActivityDate('')" style="display:none">✕ Clear</button>
-    </div>
     <div class="seg-group" id="act-filter-bar" style="margin-bottom:12px"></div>
     <ul id="activity-list" style="list-style:none"></ul>
   </div>
@@ -637,9 +643,10 @@ details.acc-card>summary.acc-summary:active{background:rgba(14,92,70,.06)}
     </div>
     <div class="card"><h3>Choose Report Period</h3><div id="period-cards-panel"></div></div>
     <div class="card">
-      <h3>Download Report</h3>
+      <h3>Export Report</h3>
       <button class="btn btn-pdf" onclick="exportPDF()" style="width:100%;font-size:15px;padding:13px">📄 Download PDF Report</button>
-      <button class="btn" onclick="openExcelPreview()" style="width:100%;font-size:15px;padding:13px;margin-top:10px;background:#217346;color:#fff">📊 Preview &amp; Download Excel</button>
+      <button class="btn" onclick="openExcelPreview()" style="width:100%;font-size:15px;padding:13px;margin-top:10px;background:#217346;color:#fff">📊 Export to Excel</button>
+      <div style="margin-top:8px;font-size:12px;color:var(--text-faint);text-align:center;line-height:1.5">Excel shows a preview first, so you can check it before it downloads.</div>
       <div id="export-msg" style="margin-top:12px;font-size:13px;font-weight:600;text-align:center"></div>
     </div>
   </div>
@@ -749,10 +756,8 @@ details.acc-card>summary.acc-summary:active{background:rgba(14,92,70,.06)}
         <p style="font-size:14px;color:var(--text-sub);margin:14px 0 10px;line-height:1.6"><strong>Import / Restore Backup</strong> — pick a backup file to restore all your data. This replaces current data.</p>
         <button class="btn btn-restore" style="width:100%" onclick="document.getElementById('import-file-settings').click()">⬆️ Import Backup</button>
         <input type="file" id="import-file-settings" accept=".json" style="display:none" onchange="importBackup(event)">
-        <p style="font-size:14px;color:var(--text-sub);margin:14px 0 10px;line-height:1.6"><strong>Export to Excel</strong> — a formatted report with the same layout, colours and totals as the PDF. You'll see a preview first, and can pick the period there. Opens in Excel, Google Sheets, or Numbers.</p>
-        <button class="btn" style="width:100%;background:#217346;color:#fff" onclick="openExcelPreview()">📊 Preview &amp; Export to Excel</button>
-        <p style="font-size:12.5px;color:var(--text-faint);margin:12px 0 8px;line-height:1.6">Need the raw data instead (every entry, one row each, no formatting)?</p>
-        <button class="btn-sm" style="width:100%" onclick="downloadCSV()">Plain CSV — raw data</button>
+        <p style="font-size:14px;color:var(--text-sub);margin:14px 0 10px;line-height:1.6"><strong>Export to CSV</strong> — every income and expense entry, one row each, with a final column and totals that match the app and reports (settled repayments are netted against their expense). For a formatted report, use Share ▸ Export to Excel.</p>
+        <button class="btn btn-backup" style="width:100%" onclick="downloadCSV()">📊 Export to CSV</button>
         <div id="settings-backup-msg" style="margin-top:10px;font-size:14px;font-weight:600;text-align:center"></div>
         <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--list-border)">
           <label class="lbl" style="margin-bottom:8px">📋 Data Summary</label>
@@ -1143,6 +1148,35 @@ const THEME_LABELS={light:'☀️ Light',dark:'🌙 Dark',system:'🖥️ System
 function setTheme(t){settings.theme=t;saveAll();applyTheme();showToast('success',`🎨 Theme set to ${THEME_LABELS[t]||t}!`);}
 try{if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if((settings.theme||'system')==='system')applyTheme();});}catch(_){}
 
+// ── AMOUNTS KEEP THE CURRENCY YOU ENTERED THEM IN ─────────────────────────
+// Budgets, starting balances, the credit limit and goals are remembered exactly as typed (e.g. "USD 500"),
+// inside settings / the goal itself (so backups and restores carry them). The CAD-equivalent numbers the
+// rest of the app calculates with (memBudgets, memAccounts, settings.creditLimit, goal.target / allocated)
+// are re-derived from them with today's rates, so a budget of USD 500 stays USD 500 when rates move.
+// Data saved before this change has no native record and simply stays what it was (CAD).
+function syncNativeToCAD(){
+  const conv=n=>(n&&n.currency)?toCAD(+n.amount||0,n.currency):null;
+  const bn=settings.budgetNative||{};
+  Object.keys(bn).forEach(k=>{const v=conv(bn[k]);if(v!==null&&k in memBudgets)memBudgets[k]=v;});
+  const an=settings.acctNative||{};
+  Object.keys(an).forEach(k=>{const v=conv(an[k]);if(v!==null)memAccounts[k]=v;});
+  const cl=conv(settings.creditLimitNative);if(cl!==null)settings.creditLimit=cl;
+  (memGoals||[]).forEach(g=>{
+    const t=conv(g.targetNative);if(t!==null)g.target=t;
+    if(Array.isArray(g.funds))g.allocated=g.funds.reduce((a,f)=>a+(conv(f)||0),0);
+  });
+}
+// ── REFRESH EVERY SCREEN THAT SHOWS MONEY ─────────────────────────────────
+// Called when the Display Currency or the exchange rates change, so whichever tab is sitting
+// underneath the Settings panel (Expenses, Income, Transfers, Goals…) never keeps showing the old currency.
+function refreshAllViews(withBudgetForm){
+  const run=f=>{try{f();}catch(e){console.warn('refresh',e);}};
+  run(renderDashboard);run(renderDataSummary);
+  if(withBudgetForm)run(renderBudgetForm);          // skipped on background rate refreshes so typed-but-unsaved budgets aren't wiped
+  run(renderGoalsList);run(renderCreditLimitForm);run(renderSplitsBanner);
+  run(renderIncomeList);run(renderExpenseList);run(renderRecurringList);run(renderQuickAdd);run(renderPresetSettings);
+  run(renderTransferList);run(renderAccountCards);run(renderSharePanel);run(renderAlerts);run(doConvert);
+}
 // ── DISPLAY CURRENCY ──────────────────────────────────────────────────────
 function setDisplayCurrency(c){
   settings.displayCurrency=c;saveAll();
@@ -1156,7 +1190,7 @@ function setDisplayCurrency(c){
   const pc=document.getElementById('preset-currency');if(pc)pc.value=c;
   const clc=document.getElementById('credit-limit-currency');if(clc)clc.value=c;
   const blc=document.getElementById('bal-currency');if(blc)blc.value=c;
-  renderDashboard();renderDataSummary();renderBudgetForm();renderGoalsList();renderCreditLimitForm();renderSplitsBanner();
+  refreshAllViews(true);
   const el=document.getElementById('display-currency-sel');if(el)el.value=c;
   showToast('success',`💱 Display currency set to ${c}!`);
 }
@@ -1181,7 +1215,7 @@ function updateDateDisplay(){
   const el=document.getElementById('today-display');
   if(el)el.textContent='📅 '+d.toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
 }
-function goToToday(){const d=new Date();viewYear=d.getFullYear();viewMonth=d.getMonth();renderDashboard();}
+function goToToday(){viewDay='';const d=new Date();viewYear=d.getFullYear();viewMonth=d.getMonth();renderDashboard();}
 // ── FOLLOW THE DEVICE CLOCK / TIME ZONE ────────────────────────────────────
 // Every date in the app comes from the device's own clock and time zone
 // (new Date() / localDateStr()), so flying to another time zone is picked up
@@ -1247,7 +1281,7 @@ async function fetchRate(minMs){
     try{const sv=await window.storage.get('ledgerflow_rate');if(sv){const o=JSON.parse(sv.value);INR_RATE=o.INR_RATE||61.5;USD_RATE=o.USD_RATE||0.73;USD_INR=o.USD_INR||84;rateTs=o.ts;if(o.EXTRA_RATES)Object.assign(EXTRA_RATES,o.EXTRA_RATES);}}catch(__){}}
   const rem=(minMs||0)-(Date.now()-t0);if(rem>0)await new Promise(res=>setTimeout(res,rem));
   rateFetching=false;ratesReady=true;
-  updateRateDisplay();doConvert();
+  syncNativeToCAD();updateRateDisplay();refreshAllViews(false);
   return ok;
 }
 // Tap on the header rates (or the Convert tab's Refresh button): re-fetch and TELL the
@@ -1316,20 +1350,17 @@ function onHeaderRateChange(i){
   }
   const rates=getHeaderRates();rates[i]={from:f.value,to:t.value};
   settings.headerRates=rates;saveAll();
-  renderHeaderRates();renderHeaderRateSettings();
+  renderHeaderRates();renderHeaderRateSettings();doConvert();
   showToast('success',`📈 Header rate ${i+1} set to ${f.value} → ${t.value}!`);
 }
 function resetHeaderRates(){
   settings.headerRates=DEFAULT_HEADER_RATES.map(r=>({...r}));saveAll();
-  renderHeaderRates();renderHeaderRateSettings();
+  renderHeaderRates();renderHeaderRateSettings();doConvert();
   showToast('success','📈 Header rates reset to default!');
 }
 function updateRateDisplay(){
   const ts=rateTs?` · ${rateTs}`:'';
   renderHeaderRates();renderHeaderRateSettings();
-  const c1=document.getElementById('conv-rate-cad');if(c1)c1.textContent=`1 CAD = ₹${INR_RATE}`;
-  const c2=document.getElementById('conv-rate-usd');if(c2)c2.textContent=`1 USD = ₹${USD_INR}`;
-  const upd=document.getElementById('rate-upd');if(upd)upd.textContent=rateTs?`Live market rate · Updated ${rateTs}`:'';
 }
 
 // ── STORAGE ───────────────────────────────────────────────────────────────
@@ -1338,8 +1369,10 @@ async function saveAll(){
   setSL('Saving…');
   settings.readAlerts=Array.from(readAlerts);
   const tasks=[
-    ['ledgerflow_e_'+viewYear+'_'+viewMonth,JSON.stringify(getExp())],
-    ['ledgerflow_i_'+viewYear+'_'+viewMonth,JSON.stringify(getInc())],
+    // every month held in memory, not just the one on screen — otherwise changing an entry from another month
+    // (e.g. marking last month's split as repaid) was never written and came back after a reload
+    ...Object.keys(Object.assign({['e_'+viewYear+'_'+viewMonth]:1},memExp)).map(k=>['ledgerflow_'+k,JSON.stringify(memExp[k]||[])]),
+    ...Object.keys(Object.assign({['i_'+viewYear+'_'+viewMonth]:1},memInc)).map(k=>['ledgerflow_'+k,JSON.stringify(memInc[k]||[])]),
     ['ledgerflow_budgets',JSON.stringify(memBudgets)],
     ['ledgerflow_settings',JSON.stringify(settings)],
     ['ledgerflow_accounts',JSON.stringify(memAccounts)],
@@ -1357,7 +1390,7 @@ async function saveAll(){
   setTimeout(()=>setSL('Auto-saving on'),ok?3000:4000);
   return ok;
 }
-async function loadAll(){setSL('Loading…');try{const ek=await window.storage.list('ledgerflow_e_');if(ek?.keys)for(const k of ek.keys){const v=await window.storage.get(k);if(v){const arr=JSON.parse(v.value);memExp[k.replace('ledgerflow_','')]=arr.map(e=>{const{receipt,...rest}=e;return{...rest,cat:CAT_MIG[e.cat]||e.cat};});}}const ik=await window.storage.list('ledgerflow_i_');if(ik?.keys)for(const k of ik.keys){const v=await window.storage.get(k);if(v)memInc[k.replace('ledgerflow_','')]=JSON.parse(v.value);}const bgt=await window.storage.get('ledgerflow_budgets');if(bgt)memBudgets=JSON.parse(bgt.value);const set=await window.storage.get('ledgerflow_settings');if(set){settings=Object.assign({over:true,warn:true,remain:true,creditAlertOn:true,creditLimit:0,theme:'system',displayCurrency:'CAD'},JSON.parse(set.value));readAlerts=new Set(settings.readAlerts||[]);['over','warn','remain','creditAlertOn'].forEach(k=>{const b=document.getElementById('tog-'+k);if(b)b.className='toggle '+(settings[k]?'on':'off');});const bc=document.getElementById('budget-currency');if(bc)bc.value=settings.displayCurrency||'CAD';}const acc=await window.storage.get('ledgerflow_accounts');if(acc)memAccounts=JSON.parse(acc.value);const trf=await window.storage.get('ledgerflow_transfers');if(trf)memTransfers=JSON.parse(trf.value);const rec=await window.storage.get('ledgerflow_recurring');if(rec)memRecurring=JSON.parse(rec.value);const gl=await window.storage.get('ledgerflow_goals');memGoals=gl?JSON.parse(gl.value):[];const pr=await window.storage.get('ledgerflow_presets');memPresets=pr?JSON.parse(pr.value):[];const sp=await window.storage.get('ledgerflow_splits');memSplits=sp?JSON.parse(sp.value):[];const nh=await window.storage.get('ledgerflow_notifhist');memNotifHistory=nh?JSON.parse(nh.value):[];const catg=await window.storage.get('ledgerflow_categories');if(catg){try{const arr=JSON.parse(catg.value);if(Array.isArray(arr)&&arr.length)CATS=arr;}catch(_){}}refreshCatColor();setSL('Loaded ✓');setTimeout(()=>setSL('Auto-saving on'),2000);}catch(_){setSL('Starting fresh');}}
+async function loadAll(){setSL('Loading…');try{const ek=await window.storage.list('ledgerflow_e_');if(ek?.keys)for(const k of ek.keys){const v=await window.storage.get(k);if(v){const arr=JSON.parse(v.value);memExp[k.replace('ledgerflow_','')]=arr.map(e=>{const{receipt,...rest}=e;return{...rest,cat:CAT_MIG[e.cat]||e.cat};});}}const ik=await window.storage.list('ledgerflow_i_');if(ik?.keys)for(const k of ik.keys){const v=await window.storage.get(k);if(v)memInc[k.replace('ledgerflow_','')]=JSON.parse(v.value);}const bgt=await window.storage.get('ledgerflow_budgets');if(bgt)memBudgets=JSON.parse(bgt.value);const set=await window.storage.get('ledgerflow_settings');if(set){settings=Object.assign({over:true,warn:true,remain:true,creditAlertOn:true,creditLimit:0,theme:'system',displayCurrency:'CAD'},JSON.parse(set.value));readAlerts=new Set(settings.readAlerts||[]);['over','warn','remain','creditAlertOn'].forEach(k=>{const b=document.getElementById('tog-'+k);if(b)b.className='toggle '+(settings[k]?'on':'off');});const bc=document.getElementById('budget-currency');if(bc)bc.value=settings.displayCurrency||'CAD';}const acc=await window.storage.get('ledgerflow_accounts');if(acc)memAccounts=JSON.parse(acc.value);const trf=await window.storage.get('ledgerflow_transfers');if(trf)memTransfers=JSON.parse(trf.value);const rec=await window.storage.get('ledgerflow_recurring');if(rec)memRecurring=JSON.parse(rec.value);const gl=await window.storage.get('ledgerflow_goals');memGoals=gl?JSON.parse(gl.value):[];const pr=await window.storage.get('ledgerflow_presets');memPresets=pr?JSON.parse(pr.value):[];const sp=await window.storage.get('ledgerflow_splits');memSplits=sp?JSON.parse(sp.value):[];const nh=await window.storage.get('ledgerflow_notifhist');memNotifHistory=nh?JSON.parse(nh.value):[];const catg=await window.storage.get('ledgerflow_categories');if(catg){try{const arr=JSON.parse(catg.value);if(Array.isArray(arr)&&arr.length)CATS=arr;}catch(_){}}refreshCatColor();syncNativeToCAD();setSL('Loaded ✓');setTimeout(()=>setSL('Auto-saving on'),2000);}catch(_){setSL('Starting fresh');}}
 function eKey(){return 'e_'+viewYear+'_'+viewMonth}
 function iKey(){return 'i_'+viewYear+'_'+viewMonth}
 function getExp(){return memExp[eKey()]||[]}
@@ -1401,6 +1434,11 @@ function toCAD(n,c){if(c==='CAD')return +n;if(c==='INR')return n/INR_RATE;if(c==
 // (calcBalance) are intentionally NOT changed by this — those already
 // correctly track real cash in/out via the expense's full amount and the
 // income's settlement, independent of budget bookkeeping.
+// A settled "they owe me" repayment is already netted out of the linked expense by spendCAD()
+// (so Spent = your real share). It must therefore NOT also count as income in Income / Balance /
+// Safe-to-Spend / reports, or the same money is counted twice. Account balances still include it (real cash).
+function isSettledReimb(i){return !!(i&&i.splitLinked&&!i.pending&&allExp().some(e=>e.id===i.linkedExpenseId));}
+function countsAsIncome(i){return !i.pending&&!isSettledReimb(i);}
 function spendCAD(e){
   let amt=toCAD(e.amount,e.currency);
   if(e.splitDir==='owe_me'){
@@ -1435,7 +1473,7 @@ function budgetState(cat){
 // FIX (Issue 11 – Add Major Currencies to Income/Expense/Convert): JPY has no
 // minor unit in practical use (no cents), same as INR, so it gets the same
 // whole-number treatment instead of an odd-looking "¥108.00".
-function fmtMoney(amt,cur){const zeroDec=cur==='INR'||cur==='JPY';const num=zeroDec?Math.round(amt).toLocaleString():(+amt).toFixed(2);return `${cur} ${currencySym(cur)}${num}`;}
+function fmtMoney(amt,cur){const zeroDec=cur==='INR'||cur==='JPY';const num=zeroDec?Math.round(amt).toLocaleString('en-US'):(+amt).toFixed(2);return `${cur} ${currencySym(cur)}${num}`;}
 // fmtCad(n): n is a CAD-equivalent amount; renders it in the user's chosen Display Currency (defaults to CAD)
 function fmtCad(n){const cur=settings.displayCurrency||'CAD';return fmtMoney(fromCAD(n,cur),cur);}
 // fmtSecondary(n): n is a CAD-equivalent amount; renders it in a reference currency different from the primary Display Currency
@@ -1446,7 +1484,7 @@ function fmtNative(amt,cur){return fmtMoney(amt,cur);}
 // fmtCadTick(n): compact axis-tick formatter (symbol + rounded number, no currency code,
 // no decimals) — used only for the bar chart's Y-axis, where space is tight and the tick
 // repeats many times; the full CODE+symbol format is still used in its tooltip on hover.
-function fmtCadTick(n){const cur=settings.displayCurrency||'CAD';const v=fromCAD(n,cur);return currencySym(cur)+Math.round(v).toLocaleString();}
+function fmtCadTick(n){const cur=settings.displayCurrency||'CAD';const v=fromCAD(n,cur);return currencySym(cur)+Math.round(v).toLocaleString('en-US');}
 function fmtDate(d){if(!d)return '';const p=d.split('-');return p[2]+'/'+p[1]+'/'+p[0]}
 function dispAmt(e){return fmtNative(e.amount,e.currency);}
 // dispAmtConv(e): converts any entry (whatever currency it was entered in) to the app-wide Display Currency.
@@ -1512,12 +1550,19 @@ function openBalModal(k){editingBalKey=k;const a=ACCTS.find(x=>x.key===k);docume
       oweRow.style.display='none';
     }
   }
+  balOpen={cur:document.getElementById('bal-currency').value,bal:document.getElementById('bal-input').value,owe:(document.getElementById('bal-owe-input')||{}).value||''};
   document.getElementById('bal-modal').style.display='flex';setTimeout(()=>document.getElementById('bal-input').focus(),100);}
-function saveStartingBal(){const cur=document.getElementById('bal-currency')?.value||'CAD';const val=parseFloat(document.getElementById('bal-input').value)||0;memAccounts[editingBalKey]=toCAD(val,cur);
+let balOpen=null;
+function saveStartingBal(){
+  const cur=document.getElementById('bal-currency')?.value||'CAD';
+  const rawBal=document.getElementById('bal-input').value,val=parseFloat(rawBal)||0;
+  settings.acctNative=settings.acctNative||{};
+  // Only re-record a figure if you actually changed it (or its currency) — untouched ones stay exactly as they were
+  const same=(o,n)=>balOpen&&balOpen.cur===cur&&(parseFloat(o)||0)===(parseFloat(n)||0);
+  if(!same(balOpen&&balOpen.bal,rawBal)){settings.acctNative[editingBalKey]={amount:val,currency:cur};memAccounts[editingBalKey]=toCAD(val,cur);}
   if(editingBalKey==='creditCard'){
-    const oweInput=document.getElementById('bal-owe-input');
-    const oweVal=parseFloat(oweInput?.value)||0;
-    memAccounts.creditCardOwed=toCAD(oweVal,cur);
+    const rawOwe=document.getElementById('bal-owe-input')?.value,oweVal=parseFloat(rawOwe)||0;
+    if(!same(balOpen&&balOpen.owe,rawOwe)){settings.acctNative.creditCardOwed={amount:oweVal,currency:cur};memAccounts.creditCardOwed=toCAD(oweVal,cur);}
   }
   saveAll();renderAccountCards();document.getElementById('bal-modal').style.display='none';}
 
@@ -1528,15 +1573,15 @@ function renderCreditLimitForm(){
   const stored=settings.creditLimit||0;
   const disp=stored>0?fromCAD(stored,cur):0;
   const inp=document.getElementById('credit-limit-input');
-  if(inp)inp.value=disp>0?((cur==='INR'||cur==='JPY')?Math.round(disp):+disp.toFixed(2)):'';
+  if(inp){inp.value=disp>0?((cur==='INR'||cur==='JPY')?Math.round(disp):+disp.toFixed(2)):'';inp.dataset.orig=inp.value;}
   const tog=document.getElementById('tog-creditAlertOn');if(tog)tog.className='toggle '+(settings.creditAlertOn!==false?'on':'off');
 }
 function toggleCreditAlert(){settings.creditAlertOn=settings.creditAlertOn===false;saveAll();const tog=document.getElementById('tog-creditAlertOn');if(tog)tog.className='toggle '+(settings.creditAlertOn?'on':'off');updateBadge();}
 function saveCreditLimit(){
   const cur=document.getElementById('credit-limit-currency')?.value||'CAD';
-  const val=parseFloat(document.getElementById('credit-limit-input').value)||0;
-  settings.creditLimit=toCAD(val,cur);
-  saveAll();
+  const inpEl=document.getElementById('credit-limit-input'),val=parseFloat(inpEl.value)||0;
+  if((parseFloat(inpEl.dataset.orig)||0)!==val){settings.creditLimitNative={amount:val,currency:cur};settings.creditLimit=toCAD(val,cur);}
+  saveAll();renderCreditLimitForm();
   const msg=document.getElementById('credit-limit-msg');
   if(msg){msg.style.color='#0E5C46';msg.textContent='✅ Credit limit saved!';setTimeout(()=>{if(msg)msg.textContent='';},2500);}
   showToast('success','💳 Credit limit saved!');
@@ -1569,32 +1614,41 @@ function renderDashboard(){
   const d=new Date();const isToday=viewYear===d.getFullYear()&&viewMonth===d.getMonth();
   const tb=document.getElementById('today-btn');if(tb)tb.style.display=isToday?'none':'inline-flex';
   document.getElementById('month-label').textContent=MONTHS[viewMonth]+' '+viewYear;
+  syncViewDay();
   renderActivityTab();
 
-  const exps=getExp(),inc=getInc().filter(i=>!i.pending);
+  // Month totals drive Budget / Safe to Spend; when a specific day is picked, Income / Spent / Balance and the charts use that day only.
+  const exps=getExp(),inc=getInc().filter(countsAsIncome);
   const tE=exps.reduce((s,e)=>s+spendCAD(e),0),tI=inc.reduce((s,e)=>s+toCAD(e.amount,e.currency),0);
-  const net=tI-tE,tB=Object.values(memBudgets).reduce((a,b)=>a+b,0),pct=tB>0?Math.round(tE/tB*100):0;
+  const tB=Object.values(memBudgets).reduce((a,b)=>a+b,0),pct=tB>0?Math.round(tE/tB*100):0;
+  const dExps=viewDay?exps.filter(e=>e.date===viewDay):exps,dInc=viewDay?inc.filter(i=>i.date===viewDay):inc;
+  const dE=viewDay?dExps.reduce((s,e)=>s+spendCAD(e),0):tE,dI=viewDay?dInc.reduce((s,e)=>s+toCAD(e.amount,e.currency),0):tI;
+  const net=dI-dE;
+  const scope=viewDay?fmtDate(viewDay):'';
+  const setH=(id,base,suffix)=>{const h=document.getElementById(id);if(h)h.textContent=base+(suffix?' · '+suffix:'');};
+  setH('h-bar','Income vs Expenses',scope);setH('h-pie','Spending by Category',scope);setH('h-bp','Budget Progress',viewDay?MONTHS[viewMonth]+' '+viewYear:'');
   document.getElementById('metrics').innerHTML=`
-    <div class="metric"><div class="metric-label">Income</div><div class="metric-value" style="color:#0E5C46">${fmtCad(tI)}</div><div class="metric-sub">${fmtSecondary(tI)}</div></div>
-    <div class="metric"><div class="metric-label">Spent</div><div class="metric-value" style="color:#D85A30">${fmtCad(tE)}</div><div class="metric-sub">${fmtSecondary(tE)}</div></div>
-    <div class="metric"><div class="metric-label">Balance</div><div class="metric-value" style="color:${net>=0?'#0E5C46':'#E24B4A'}">${net<0?'-':''}${fmtCad(Math.abs(net))}</div><div class="metric-sub">${net>=0?'Saved':'Over'}</div></div>
-    <div class="metric"><div class="metric-label">Budget</div><div class="metric-value" style="color:${pct>100?'#E24B4A':pct>90?'#EF9F27':'#0E5C46'}">${pct}%</div><div class="metric-sub">of ${fmtCad(tB)}</div></div>`;
+    <div class="metric"><div class="metric-label">Income</div><div class="metric-value" style="color:#0E5C46">${fmtCad(dI)}</div><div class="metric-sub">${fmtSecondary(dI)}</div></div>
+    <div class="metric"><div class="metric-label">Spent</div><div class="metric-value" style="color:#D85A30">${fmtCad(dE)}</div><div class="metric-sub">${fmtSecondary(dE)}</div></div>
+    <div class="metric"><div class="metric-label">Balance</div><div class="metric-value" style="color:${net>=0?'#0E5C46':'#E24B4A'}">${net<0?'-':''}${fmtCad(Math.abs(net))}</div><div class="metric-sub">${net>=0?'Saved':'Over'}${viewDay?' · this day':''}</div></div>
+    <div class="metric"><div class="metric-label">Budget</div><div class="metric-value" style="color:${pct>100?'#E24B4A':pct>90?'#EF9F27':'#0E5C46'}">${pct}%</div><div class="metric-sub">${viewDay?'month · ':''}of ${fmtCad(tB)}</div></div>`;
   maybeBudgetCelebration(tE,tB);
   renderNetWorth();renderSafeToSpend(tI,tB);
   renderAccountCards();renderSplitsBanner();
   if(window._bC)window._bC.destroy();
-  window._bC=new Chart(document.getElementById('barChart'),{type:'bar',data:{labels:['Income','Expenses'],datasets:[{data:[+tI.toFixed(2),+tE.toFixed(2)],backgroundColor:['#0E5C46','#D85A30'],borderRadius:7,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmtCad(c.raw)}}},scales:{y:{ticks:{callback:v=>fmtCadTick(v),font:{size:11}},grid:{color:'rgba(0,0,0,.04)'}},x:{grid:{display:false}}}}});
-  const eBC={};exps.forEach(e=>{const v=spendCAD(e);eBC[e.cat]=(eBC[e.cat]||0)+v;});
+  window._bC=new Chart(document.getElementById('barChart'),{type:'bar',data:{labels:['Income','Expenses'],datasets:[{data:[+dI.toFixed(2),+dE.toFixed(2)],backgroundColor:['#0E5C46','#D85A30'],borderRadius:7,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmtCad(c.raw)}}},scales:{y:{ticks:{callback:v=>fmtCadTick(v),font:{size:11}},grid:{color:'rgba(0,0,0,.04)'}},x:{grid:{display:false}}}}});
+  const eBC={};dExps.forEach(e=>{const v=spendCAD(e);eBC[e.cat]=(eBC[e.cat]||0)+v;});
+  const eBCm={};exps.forEach(e=>{const v=spendCAD(e);eBCm[e.cat]=(eBCm[e.cat]||0)+v;});
   const cats=Object.keys(eBC);
   if(window._pC)window._pC.destroy();
-  if(cats.length){window._pC=new Chart(document.getElementById('pieChart'),{type:'doughnut',data:{labels:cats,datasets:[{data:cats.map(c=>+eBC[c].toFixed(2)),backgroundColor:cats.map(c=>CAT_COLOR[c]||'#888'),borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmtCad(c.raw)+' ('+Math.round(c.raw/tE*100)+'%)'}}}}});document.getElementById('pie-legend').innerHTML=cats.map(c=>`<span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:${CAT_COLOR[c]||'#888'}"></span><span style="color:#163C2E;font-size:12px">${c} ${fmtCad(eBC[c])}</span></span>`).join('');}else document.getElementById('pie-legend').innerHTML='';
+  if(cats.length){window._pC=new Chart(document.getElementById('pieChart'),{type:'doughnut',data:{labels:cats,datasets:[{data:cats.map(c=>+eBC[c].toFixed(2)),backgroundColor:cats.map(c=>CAT_COLOR[c]||'#888'),borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmtCad(c.raw)+' ('+Math.round(c.raw/(dE||1)*100)+'%)'}}}}});document.getElementById('pie-legend').innerHTML=cats.map(c=>`<span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:${CAT_COLOR[c]||'#888'}"></span><span style="color:#163C2E;font-size:12px">${c} ${fmtCad(eBC[c])}</span></span>`).join('');}else document.getElementById('pie-legend').innerHTML='';
 
   // ── Budget Progress with Overage % ──
   const bp=document.getElementById('budget-progress');
-  const rows=CATS.filter(c=>eBC[c.name]>0);
+  const rows=CATS.filter(c=>eBCm[c.name]>0);
   if(!rows.length){bp.innerHTML='<div class="empty">Add expenses to see progress</div>';}
   else bp.innerHTML=rows.map(c=>{
-    const s=eBC[c.name]||0,l=memBudgets[c.name]||0;
+    const s=eBCm[c.name]||0,l=memBudgets[c.name]||0;
     if(l===0){
       return `<div class="budget-row"><span class="budget-label">${c.name}</span><div class="budget-bar-wrap"><div class="budget-bar" style="width:100%;background:#ccc;opacity:.4"></div></div><span class="budget-pct" style="color:#aaa;font-size:11px">no budget</span></div>`;
     }
@@ -1619,15 +1673,26 @@ function activityItemHtml(e){
 }
 let activityFilter='all';
 function setActivityFilter(f){activityFilter=f;renderActivityTab();}
-// Specific-day filter for the Activity tab. Picking a day also moves the whole app to that
-// day's month (same shared month view as the Dashboard); changing month afterwards clears it.
-let activityDate='';
-function setActivityDate(v){
-  activityDate=v||'';
-  if(activityDate){const d=parseLocalDate(activityDate);if(!isNaN(d)){viewYear=d.getFullYear();viewMonth=d.getMonth();}renderDashboard();}
-  else renderActivityTab();
+// Specific-day filter, shared by the Dashboard and Activity tabs (one state, two controls).
+// Picking a day also moves the whole app to that day's month; changing month or tapping Today clears it.
+let viewDay='';
+function setViewDay(v){
+  viewDay=v||'';
+  if(viewDay){const d=parseLocalDate(viewDay);if(!isNaN(d)){viewYear=d.getFullYear();viewMonth=d.getMonth();}}
+  renderDashboard();
 }
-function actGoToToday(){activityDate='';goToToday();}
+function syncViewDay(){
+  if(viewDay){const ad=parseLocalDate(viewDay);if(isNaN(ad)||ad.getFullYear()!==viewYear||ad.getMonth()!==viewMonth)viewDay='';}
+  ['dash','act'].forEach(k=>{
+    const i=document.getElementById(k+'-date');if(i&&i.value!==viewDay)i.value=viewDay;
+    const c=document.getElementById(k+'-date-clear');if(c)c.style.display=viewDay?'inline-flex':'none';
+  });
+  const b=document.getElementById('day-banner');
+  if(b){
+    if(viewDay){b.style.display='flex';b.innerHTML=`<div><div style="font-weight:700;font-size:14px">📆 Showing one day: ${fmtDate(viewDay)}</div><div style="font-size:12px;color:var(--text-sub);margin-top:3px;line-height:1.5">Income, Spent, Balance and the two charts are for this day. Budget progress, Safe to Spend and account balances still cover the whole month.</div></div><button class="btn-sm" onclick="setViewDay('')">✕ Clear</button>`;}
+    else{b.style.display='none';b.innerHTML='';}
+  }
+}
 // Activity tab: the full list for the month being viewed (the Dashboard card only shows the latest 8),
 // with the same month navigation as the Dashboard and an All / Income / Expenses filter.
 function renderActivityTab(){
@@ -1635,18 +1700,16 @@ function renderActivityTab(){
   lbl.textContent=MONTHS[viewMonth]+' '+viewYear;
   const d=new Date();const isToday=viewYear===d.getFullYear()&&viewMonth===d.getMonth();
   const tb=document.getElementById('act-today-btn');if(tb)tb.style.display=isToday?'none':'inline-flex';
-  if(activityDate){const ad=parseLocalDate(activityDate);if(ad.getFullYear()!==viewYear||ad.getMonth()!==viewMonth)activityDate='';}
-  const dEl=document.getElementById('act-date');if(dEl&&dEl.value!==activityDate)dEl.value=activityDate;
-  const dClr=document.getElementById('act-date-clear');if(dClr)dClr.style.display=activityDate?'inline-flex':'none';
+  syncViewDay();
   let all=[...getInc().filter(i=>!i.pending).map(e=>({...e,_t:'i'})),...getExp().map(e=>({...e,_t:'e'}))].sort((a,b)=>(new Date(b.date)-new Date(a.date))||((b.id||0)-(a.id||0)));
-  if(activityDate)all=all.filter(e=>e.date===activityDate);
+  if(viewDay)all=all.filter(e=>e.date===viewDay);
   const counts={all:all.length,i:all.filter(e=>e._t==='i').length,e:all.filter(e=>e._t==='e').length};
   const defs=[['all','All'],['i','Income'],['e','Expenses']];
   const bar=document.getElementById('act-filter-bar');
   if(bar)bar.innerHTML=defs.map(([k,l])=>`<button class="seg-btn${activityFilter===k?' seg-active':''}" onclick="setActivityFilter('${k}')">${l} (${counts[k]})</button>`).join('');
   const list=document.getElementById('activity-list');if(!list)return;
   const rows=activityFilter==='all'?all:all.filter(e=>e._t===activityFilter);
-  list.innerHTML=rows.length?rows.map(activityItemHtml).join(''):`<div class="empty">${all.length?'Nothing in this view':(activityDate?'No activity on '+fmtDate(activityDate):'No activity in '+MONTHS[viewMonth]+' '+viewYear)}</div>`;
+  list.innerHTML=rows.length?rows.map(activityItemHtml).join(''):`<div class="empty">${all.length?'Nothing in this view':(viewDay?'No activity on '+fmtDate(viewDay):'No activity in '+MONTHS[viewMonth]+' '+viewYear)}</div>`;
 }
 
 // ── NET WORTH SNAPSHOT ───────────────────────────────────────────────────
@@ -1659,7 +1722,7 @@ function renderNetWorth(){
 // ── SAFE-TO-SPEND ─────────────────────────────────────────────────────────
 function renderSafeToSpend(tI,tB){
   const el=document.getElementById('sts-banner');if(!el)return;
-  if(tI===undefined){tI=getInc().filter(i=>!i.pending).reduce((s,e)=>s+toCAD(e.amount,e.currency),0);}
+  if(tI===undefined){tI=getInc().filter(countsAsIncome).reduce((s,e)=>s+toCAD(e.amount,e.currency),0);}
   if(tB===undefined){tB=Object.values(memBudgets).reduce((a,b)=>a+b,0);}
   const sts=tI-tB;
   el.innerHTML=`<div><div class="banner-title">💡 Safe to Spend</div><div style="font-size:11px;color:var(--text-sub);margin-top:2px">Income minus budgeted bills, ${MONTHS[viewMonth]}</div></div><div class="banner-right"><div class="banner-amt${sts<0?' neg':''}">${sts<0?'-':''}${fmtCad(Math.abs(sts))}</div><div style="font-size:11px;color:var(--text-sub)">${fmtSecondary(Math.abs(sts))}</div></div>`;
@@ -1928,12 +1991,14 @@ function addGoal(){
   const targetCAD=toCAD(amt,cur);
   if(editingGoalId!=null){
     const g=memGoals.find(x=>x.id===editingGoalId);
-    if(g){g.name=name;g.target=targetCAD;g.targetDate=dateVal;}
+    if(g){g.name=name;g.targetDate=dateVal;
+      // keep the exact stored target unless you actually changed the amount or currency
+      if(!(editGoalOrig&&editGoalOrig.cur===cur&&editGoalOrig.val===amt)){g.target=targetCAD;g.targetNative={amount:amt,currency:cur};}}
     cancelEditGoal();
     msg.style.color='#0E5C46';msg.textContent='✅ Goal updated!';setTimeout(()=>{if(msg)msg.textContent='';},2500);
     showToast('success','💾 Goal updated!');
   }else{
-    memGoals.push({id:Date.now(),name,target:targetCAD,targetDate:dateVal,allocated:0,createdDate:localDateStr()});
+    memGoals.push({id:Date.now(),name,target:targetCAD,targetNative:{amount:amt,currency:cur},funds:[],targetDate:dateVal,allocated:0,createdDate:localDateStr()});
     document.getElementById('goal-name').value='';document.getElementById('goal-target').value='';document.getElementById('goal-date').value='';
     msg.style.color='#0E5C46';msg.textContent='✅ Goal created!';setTimeout(()=>{if(msg)msg.textContent='';},2500);
     showToast('success','🏆 Goal created!');
@@ -1941,6 +2006,7 @@ function addGoal(){
   saveAll();
   renderGoalsList();
 }
+let editGoalOrig=null;
 function editGoal(id){
   const g=memGoals.find(x=>x.id===id);if(!g)return;
   editingGoalId=id;
@@ -1950,6 +2016,7 @@ function editGoal(id){
   document.getElementById('goal-currency').value=cur;
   const disp=fromCAD(g.target,cur);
   document.getElementById('goal-target').value=(cur==='INR'||cur==='JPY')?Math.round(disp):+disp.toFixed(2);
+  editGoalOrig={cur,val:parseFloat(document.getElementById('goal-target').value)};
   document.getElementById('goal-submit-btn').textContent='💾 Update Goal';
   document.getElementById('goal-cancel-btn').style.display='inline-flex';
   document.getElementById('goal-msg').textContent='';
@@ -1982,6 +2049,8 @@ function saveGoalFund(){
   const val=parseFloat(document.getElementById('goal-fund-amount').value);
   if(!val||val<=0)return;
   const wasDone=g.target>0&&(g.allocated||0)>=g.target;
+  if(!Array.isArray(g.funds))g.funds=(g.allocated||0)>0?[{amount:g.allocated,currency:'CAD'}]:[];
+  g.funds.push({amount:val,currency:cur});
   g.allocated=(g.allocated||0)+toCAD(val,cur);
   const isDone=g.target>0&&g.allocated>=g.target;
   saveAll();
@@ -2357,6 +2426,7 @@ function addCategory(){
       // Cascade the rename everywhere the old name was in use, so the app never
       // ends up with orphaned/duplicate-looking categories after a rename.
       if(oldName in memBudgets){memBudgets[name]=memBudgets[oldName];delete memBudgets[oldName];}
+      if(settings.budgetNative&&oldName in settings.budgetNative){settings.budgetNative[name]=settings.budgetNative[oldName];delete settings.budgetNative[oldName];}
       Object.values(memExp).forEach(arr=>arr.forEach(e=>{if(e.cat===oldName)e.cat=name;}));
       memPresets.forEach(p=>{if(p.cat===oldName)p.cat=name;});
     }
@@ -2396,7 +2466,7 @@ function removeCategory(i){
   if(!confirm(`Remove "${c.name}"? Existing transactions keep this label, but it will no longer appear in dropdowns or budgets.`))return;
   if(editingCatIndex===i)cancelEditCategory();
   CATS.splice(i,1);
-  delete memBudgets[c.name];
+  delete memBudgets[c.name];if(settings.budgetNative)delete settings.budgetNative[c.name];
   refreshCatColor();
   saveAll();
   renderCategoryList();renderCategorySelects();renderBudgetForm();renderDashboard();
@@ -2475,17 +2545,25 @@ function getPDef(p){const ld=new Date(viewYear,viewMonth+1,0).getDate();if(p===1
 // spendCAD() (nets a settled split reimbursement out of the linked expense),
 // same as the main dashboard — otherwise this panel could show a different
 // "Spent" figure than the dashboard for the exact same period.
-function renderSharePanel(){document.getElementById('period-cards-panel').innerHTML=[1,2,3,4].map(p=>{const def=getPDef(p),fE=allExp().filter(def.f),fI=allInc().filter(def.f).filter(i=>!i.pending);const tE=fE.reduce((s,e)=>s+spendCAD(e),0),tI=fI.reduce((s,e)=>s+toCAD(e.amount,e.currency),0);const iS=selectedPeriod===p;return `<div class="period-card ${iS?'active-period':''}" onclick="selectPeriod(${p})"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:5px"><div><div style="font-size:15px;font-weight:700;color:#163C2E">Period ${p} — ${def.title}</div><div style="font-size:13px;color:#0E5C46;font-weight:600;margin-top:3px">${def.dates}</div></div>${iS?`<span style="font-size:11px;background:#0E5C46;color:#fff;padding:3px 9px;border-radius:6px;font-weight:700">✓</span>`:''}</div><div style="font-size:13px;color:#666;margin-top:5px">Income: <strong style="color:#0E5C46">${fmtCad(tI)}</strong> · Spent: <strong style="color:#D85A30">${fmtCad(tE)}</strong> · ${fE.length} expense${fE.length!==1?'s':''}</div></div>`;}).join('');}
+function renderSharePanel(){document.getElementById('period-cards-panel').innerHTML=[1,2,3,4].map(p=>{const def=getPDef(p),fE=allExp().filter(def.f),fI=allInc().filter(def.f).filter(countsAsIncome);const tE=fE.reduce((s,e)=>s+spendCAD(e),0),tI=fI.reduce((s,e)=>s+toCAD(e.amount,e.currency),0);const iS=selectedPeriod===p;return `<div class="period-card ${iS?'active-period':''}" onclick="selectPeriod(${p})"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:5px"><div><div style="font-size:15px;font-weight:700;color:#163C2E">Period ${p} — ${def.title}</div><div style="font-size:13px;color:#0E5C46;font-weight:600;margin-top:3px">${def.dates}</div></div>${iS?`<span style="font-size:11px;background:#0E5C46;color:#fff;padding:3px 9px;border-radius:6px;font-weight:700">✓</span>`:''}</div><div style="font-size:13px;color:#666;margin-top:5px">Income: <strong style="color:#0E5C46">${fmtCad(tI)}</strong> · Spent: <strong style="color:#D85A30">${fmtCad(tE)}</strong> · ${fE.length} expense${fE.length!==1?'s':''}</div></div>`;}).join('');}
 function selectPeriod(p){selectedPeriod=p;renderSharePanel();}
 
+// Shared by PDF and Excel so both say exactly the same thing.
+function hEsc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function settledReimbNote(def){
+  const tot=allInc().filter(def.f).filter(isSettledReimb).reduce((a,i)=>a+toCAD(i.amount,i.currency),0);
+  if(tot<=0)return '';
+  return `Settled split repayments (${fmtCad(tot)}) are netted against expenses (see Total Expenses and Spending by Category) and are not counted as income.`;
+}
 // ── PDF ───────────────────────────────────────────────────────────────────
 function exportPDF(){
   const def=getPDef(selectedPeriod);
   const exps=allExp().filter(def.f).sort((a,b)=>new Date(a.date)-new Date(b.date));
-  const incs=allInc().filter(def.f).filter(i=>!i.pending).sort((a,b)=>new Date(a.date)-new Date(b.date));
-  const name=document.getElementById('rpt-name').value||'Arun';
-  const city=document.getElementById('rpt-city').value||'UofT Scarborough';
-  const rptMsg=document.getElementById('rpt-msg').value||'';
+  const incs=allInc().filter(def.f).filter(countsAsIncome).sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const name=hEsc(document.getElementById('rpt-name').value||'Arun');
+  const city=hEsc(document.getElementById('rpt-city').value||'UofT Scarborough');
+  const rptMsg=hEsc(document.getElementById('rpt-msg').value||'');
+  const reimbNote=settledReimbNote(def);
   // FIX (Issue 5c – PDF Report Out of Sync With Dashboard): Total Expenses and
   // the "Spending by Category" table now use spendCAD() too, so a settled
   // split reimbursement is netted out here exactly like it is on the
@@ -2501,15 +2579,16 @@ function exportPDF(){
   const win=window.open('','_blank');
   if(!win){document.getElementById('export-msg').innerHTML='<span style="color:#E24B4A">Pop-up blocked.</span>';showToast('warning','⚠️ Pop-up blocked — please allow pop-ups to view the report.');return;}
   const acctCards=ACCTS.map(a=>{const bal=calcBalance(a.key);return `<div style="flex:1;min-width:130px;border-left:4px solid ${a.color};background:${a.bg};padding:12px 14px;border-radius:10px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:${a.color};margin-bottom:4px">${a.icon} ${a.label}</div><div style="font-size:18px;font-weight:700;color:${bal<0?'#E24B4A':a.color}">${fmtCad(bal)}</div><div style="font-size:11px;color:#888;margin-top:2px">${fmtSecondary(bal)}</div></div>`;}).join('');
-  const mkExpSection=(key,label,col)=>{const rows=exps.filter(e=>(e.payMethod||'cash')===key);if(!rows.length)return '';const tot=rows.reduce((s,e)=>s+toCAD(e.amount,e.currency),0);return `<div style="margin-top:16px"><div style="background:${col};color:#fff;font-size:13px;font-weight:700;text-transform:uppercase;padding:8px 14px;border-radius:8px 8px 0 0">${label}</div><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th style="text-align:right">Amount (${primCur})</th><th style="text-align:right">Amount (${secCur})</th></tr></thead><tbody>${rows.map((e,i)=>`<tr style="background:${i%2===0?'#fff':'#FCF8ED'}"><td>${fmtDate(e.date)}</td><td>${e.note||'—'}</td><td>${e.cat}</td><td style="text-align:right;font-weight:600">${fmtCad(toCAD(e.amount,e.currency))}</td><td style="text-align:right">${fmtSecondary(toCAD(e.amount,e.currency))}</td></tr>`).join('')}<tr style="background:#f0f0f0;font-weight:700"><td colspan="3">Total — ${label}</td><td style="text-align:right;color:${col}">${fmtCad(tot)}</td><td style="text-align:right">${fmtSecondary(tot)}</td></tr></tbody></table></div>`;};
+  const mkExpSection=(key,label,col)=>{const rows=exps.filter(e=>(e.payMethod||'cash')===key);if(!rows.length)return '';const tot=rows.reduce((s,e)=>s+toCAD(e.amount,e.currency),0);return `<div style="margin-top:16px"><div style="background:${col};color:#fff;font-size:13px;font-weight:700;text-transform:uppercase;padding:8px 14px;border-radius:8px 8px 0 0">${label}</div><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th style="text-align:right">Amount (${primCur})</th><th style="text-align:right">Amount (${secCur})</th></tr></thead><tbody>${rows.map((e,i)=>`<tr style="background:${i%2===0?'#fff':'#FCF8ED'}"><td>${fmtDate(e.date)}</td><td>${hEsc(e.note)||'—'}</td><td>${hEsc(e.cat)}</td><td style="text-align:right;font-weight:600">${fmtCad(toCAD(e.amount,e.currency))}</td><td style="text-align:right">${fmtSecondary(toCAD(e.amount,e.currency))}</td></tr>`).join('')}<tr style="background:#f0f0f0;font-weight:700"><td colspan="3">Total — ${label}</td><td style="text-align:right;color:${col}">${fmtCad(tot)}</td><td style="text-align:right">${fmtSecondary(tot)}</td></tr></tbody></table></div>`;};
   const budgetRows=CATS.filter(c=>catT[c.name]>0).map((c,i)=>{const s=catT[c.name],b=memBudgets[c.name];if(!b)return `<tr style="background:${i%2===0?'#fff':'#FCF8ED'}"><td>${c.name}</td><td style="text-align:right;color:#aaa">No budget</td><td style="text-align:right;font-weight:600">${fmtCad(s)}</td><td style="text-align:right;color:#aaa">—</td><td style="text-align:right;color:#aaa">—</td></tr>`;const p=Math.round(s/b*100);const over=s>b;const overPct=over?+((s-b)/b*100).toFixed(1):null;const col=over?'#E24B4A':p>80?'#BA7517':'#073D2E';const remain=over?`-${fmtCad(s-b)}`:fmtCad(b-s);return `<tr style="background:${i%2===0?'#fff':'#FCF8ED'}"><td>${c.name}</td><td style="text-align:right">${fmtCad(b)}</td><td style="text-align:right;font-weight:600">${fmtCad(s)}</td><td style="text-align:right;font-weight:700;color:${col}">${remain}</td><td style="text-align:right;font-weight:700;color:${col}">${over?`${overPct}% over`:`${p}%`}</td></tr>`;}).join('');
   win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LedgerFlow — ${name}</title><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Trebuchet MS',Arial,sans-serif;background:#fff;color:#163C2E;font-size:14px;padding:24px;max-width:860px;margin:0 auto}.hdr{background:linear-gradient(135deg,#0E5C46,#073D2E);color:#fff;padding:18px 26px 20px;border-radius:12px;margin-bottom:20px;text-align:center}.hdr-brand-row{display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;margin-bottom:3px}.hdr-logo-mark{flex-shrink:0;width:24px;height:24px}.hdr-title{font-size:28px;font-weight:700;color:#FBF3DE;letter-spacing:.01em;line-height:1}.hdr-title em{font-style:italic;color:#F4D35E;font-weight:700}.hdr-tagline{font-size:13px;font-weight:700;letter-spacing:.06em;color:#F4D35E;text-transform:uppercase;opacity:.92;line-height:1;margin-bottom:9px}.hdr .sub{font-size:13px;opacity:.85;line-height:1.7;text-align:center}.pill{display:inline-block;background:rgba(255,255,255,.22);border-radius:20px;padding:4px 13px;font-size:12px;font-weight:700;margin-top:7px}.msg-box{background:#F3E8C8;border-left:4px solid #0E5C46;padding:11px 15px;border-radius:8px;font-size:13px;color:#073D2E;margin-bottom:18px;font-style:italic}.sum-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}.sum-box{border-radius:10px;padding:14px;text-align:center}.sum-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;color:#555}.sum-val{font-size:21px;font-weight:700}.sum-sub{font-size:12px;color:#888;margin-top:4px}.sec-hdr{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#fff;padding:8px 13px;border-radius:7px;margin-top:20px;margin-bottom:8px}table{width:100%;border-collapse:collapse;font-size:13px}th{background:#555;color:#fff;padding:7px 9px;text-align:left;font-size:12px;font-weight:700}td{padding:7px 9px;border-bottom:1px solid #f0f0f0}.footer{margin-top:28px;padding-top:14px;border-top:2px solid #F3E8C8;font-size:12px;color:#888;text-align:center;line-height:2}@media print{.no-print{display:none}}</style></head><body>
 <div class="hdr"><div class="hdr-brand-row"><svg class="hdr-logo-mark" viewBox="0 0 120 110" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M28 18 L28 88 L58 88" fill="none" stroke="#FBF3DE" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M66 18 L66 88 M66 18 L100 18 M66 50 L92 50" fill="none" stroke="#FBF3DE" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 62 C10 50 14 34 28 28 C34 42 30 58 18 62 Z" fill="#7FBF8E"/><path d="M78 46 L104 16 M104 16 L92 18 M104 16 L100 28" fill="none" stroke="#F4D35E" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="hdr-title">Ledger<em>Flow</em></span></div><div class="hdr-tagline">Track · Plan · Save · Grow</div><div class="sub"><strong>${name}</strong> · ${city} · Amounts shown in ${primCur} (ref. ${secCur}) · ${hdrRateTxt}</div><div class="hdr-pill-row"><div class="pill">📅 ${def.label}</div></div></div>
 ${rptMsg?`<div class="msg-box">💬 ${rptMsg}</div>`:''}
 <div class="sum-grid"><div class="sum-box" style="background:#F3E8C8"><div class="sum-label">💚 Total Income</div><div class="sum-val" style="color:#0E5C46">${fmtCad(tI)}</div><div class="sum-sub">${fmtSecondary(tI)}</div></div><div class="sum-box" style="background:#FFF5F1"><div class="sum-label">💸 Total Expenses</div><div class="sum-val" style="color:#D85A30">${fmtCad(tE)}</div><div class="sum-sub">${fmtSecondary(tE)}</div></div><div class="sum-box" style="background:${net>=0?'#F3E8C8':'#FFF3F3'}"><div class="sum-label">${net>=0?'💰 Saved':'⚠️ Overspent'}</div><div class="sum-val" style="color:${net>=0?'#0E5C46':'#E24B4A'}">${net<0?'-':''}${fmtCad(Math.abs(net))}</div><div class="sum-sub">${fmtSecondary(Math.abs(net))}</div></div></div>
+${reimbNote?`<div style="font-size:11.5px;color:#555;font-style:italic;margin:2px 0 14px;padding:7px 12px;background:#FCF8ED;border-left:3px solid #0E5C46;border-radius:4px">ℹ️ ${reimbNote}</div>`:''}
 <div class="sec-hdr" style="background:#163C2E">🏦 Account Balances</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px">${acctCards}</div>
 <div class="sec-hdr" style="background:#0E5C46">💚 Income Received</div>
-<table><thead><tr><th>Date</th><th>Source</th><th>Received In</th><th>Note</th><th style="text-align:right">Amount (${primCur})</th><th style="text-align:right">Amount (${secCur})</th></tr></thead><tbody>${incs.map((e,i)=>`<tr style="background:${i%2===0?'#fff':'#FCF8ED'}"><td>${fmtDate(e.date)}</td><td>${e.source}</td><td><span style="background:${PAY_BG[e.receivedIn||'chequing']};color:${PAY_C[e.receivedIn||'chequing']};padding:2px 7px;border-radius:10px;font-weight:700;font-size:11px">${PAY_L[e.receivedIn||'chequing']}</span></td><td>${e.note||'—'}</td><td style="text-align:right;font-weight:600;color:#0E5C46">${fmtCad(toCAD(e.amount,e.currency))}</td><td style="text-align:right">${fmtSecondary(toCAD(e.amount,e.currency))}</td></tr>`).join('')||'<tr><td colspan="6" style="text-align:center;color:#aaa;padding:12px">No income this period</td></tr>'}<tr style="background:#f0f0f0;font-weight:700"><td colspan="4">Total</td><td style="text-align:right;color:#0E5C46">${fmtCad(tI)}</td><td style="text-align:right">${fmtSecondary(tI)}</td></tr></tbody></table>
+<table><thead><tr><th>Date</th><th>Source</th><th>Received In</th><th>Note</th><th style="text-align:right">Amount (${primCur})</th><th style="text-align:right">Amount (${secCur})</th></tr></thead><tbody>${incs.map((e,i)=>`<tr style="background:${i%2===0?'#fff':'#FCF8ED'}"><td>${fmtDate(e.date)}</td><td>${hEsc(e.source)}</td><td><span style="background:${PAY_BG[e.receivedIn||'chequing']};color:${PAY_C[e.receivedIn||'chequing']};padding:2px 7px;border-radius:10px;font-weight:700;font-size:11px">${PAY_L[e.receivedIn||'chequing']}</span></td><td>${hEsc(e.note)||'—'}</td><td style="text-align:right;font-weight:600;color:#0E5C46">${fmtCad(toCAD(e.amount,e.currency))}</td><td style="text-align:right">${fmtSecondary(toCAD(e.amount,e.currency))}</td></tr>`).join('')||'<tr><td colspan="6" style="text-align:center;color:#aaa;padding:12px">No income this period</td></tr>'}<tr style="background:#f0f0f0;font-weight:700"><td colspan="4">Total</td><td style="text-align:right;color:#0E5C46">${fmtCad(tI)}</td><td style="text-align:right">${fmtSecondary(tI)}</td></tr></tbody></table>
 <div class="sec-hdr" style="background:#D85A30">💸 Expenses by Payment Method</div>
 ${mkExpSection('chequing','🏦 Chequing Account','#378ADD')}${mkExpSection('savings','💰 Savings Account','#0E5C46')}${mkExpSection('creditCard','💳 Credit Card','#D85A30')}${mkExpSection('cash','💵 Cash','#EF9F27')}${mkExpSection('pending','🤝 Split (You Owe, Unsettled)','#4FB0C6')}${!exps.length?'<p style="text-align:center;color:#aaa;padding:18px;background:#FCF8ED;border-radius:8px">No expenses this period</p>':''}
 <div class="sec-hdr" style="background:#533FAA">📊 Spending by Category</div>
@@ -2557,7 +2636,11 @@ function downloadBackup(){
   // recolored categories from Settings ▸ Category Management, not just the
   // app's built-in defaults — part of the full-consistency requirement for
   // Backup/Import (display currency, custom limits, preferences, AND categories).
-  const blob=new Blob([JSON.stringify({version:'7.2',exportedAt:new Date().toISOString(),expenses:allE,income:allI,budgets:memBudgets,settings,accounts:memAccounts,transfers:memTransfers,recurring:memRecurring,goals:memGoals,presets:memPresets,splits:memSplits,categories:CATS},null,2)],{type:'application/json'});
+  settings.readAlerts=Array.from(readAlerts);
+  // budgets/accounts here are the CAD-equivalents at export time; the amounts exactly as you entered them
+  // (e.g. "USD 500") live in settings.budgetNative / acctNative / creditLimitNative and in each goal, and win on restore.
+  const ratesAtExport={base:'CAD',INR:INR_RATE,USD:USD_RATE,...EXTRA_RATES,asOf:rateTs||null};
+  const blob=new Blob([JSON.stringify({app:'LedgerFlow',version:'7.3',exportedAt:new Date().toISOString(),displayCurrency:settings.displayCurrency||'CAD',ratesAtExport,expenses:allE,income:allI,budgets:memBudgets,settings,accounts:memAccounts,transfers:memTransfers,recurring:memRecurring,goals:memGoals,presets:memPresets,splits:memSplits,notifHistory:memNotifHistory,categories:CATS},null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='LedgerFlow_Backup_'+localDateStr()+'.json';document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(a.href);
   setBackupMsg('<span style="color:#217346">✅ Backup downloaded!</span>');
   showToast('success','⬇️ Backup downloaded!');
@@ -2583,7 +2666,7 @@ function xlEsc(t){return String(t).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u0
 function buildExcelModel(p){
   const def=getPDef(p);
   const exps=allExp().filter(def.f).sort((a,b)=>new Date(a.date)-new Date(b.date));
-  const incs=allInc().filter(def.f).filter(i=>!i.pending).sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const incs=allInc().filter(def.f).filter(countsAsIncome).sort((a,b)=>new Date(a.date)-new Date(b.date));
   const name=document.getElementById('rpt-name').value||'Arun';
   const city=document.getElementById('rpt-city').value||'UofT Scarborough';
   const rptMsg=document.getElementById('rpt-msg').value||'';
@@ -2626,6 +2709,8 @@ function buildExcelModel(p){
   const rSum=row(34,[sumInc,sumExp,sumNet]);
   const sub=(v,b)=>{const c=num(v,secCur,Object.assign({c:'888888',sz:10,h:'center'},b));c.span=2;return c;};
   row(20,[sub(Sx(tI),box('F3E8C8',0,1)),sub(Sx(tE),box('FFF5F1',1,1)),sub(Sx(net),box(bgN,1,0))]);
+  const reimbNote=settledReimbNote(def);
+  if(reimbNote){spacer(6);row(30,[tx('ℹ️ '+reimbNote,{bg:'FCF8ED',c:'555555',i:1,sz:9,h:'left',v:'center',wrap:1,bl:{c:'0E5C46',w:'thick'}},XL_NCOLS)]);}
   spacer(12);
 
   // ── Account balances (2 x 2 cards) ──
@@ -2866,16 +2951,29 @@ function downloadCSV(){
   // two decimal places on a currency that never has any.
   const dec=(primCur==='INR'||primCur==='JPY')?0:2;
   const data=[];
-  allInc().forEach(e=>data.push([e.date,'Income',e.source,e.amount,e.currency,fromCAD(toCAD(e.amount,e.currency),primCur).toFixed(dec),(PAY_L[e.receivedIn||'chequing']||'').replace(/^\S+\s/,''),e.note||'']));
-  allExp().forEach(e=>data.push([e.date,'Expense',e.cat,e.amount,e.currency,fromCAD(toCAD(e.amount,e.currency),primCur).toFixed(dec),(PAY_L[e.payMethod||'cash']||'').replace(/^\S+\s/,''),e.note||'']));
+  const cc=n=>fromCAD(n,primCur).toFixed(dec);              // CAD-equivalent → display currency
+  const join=(a,b)=>[a,b].filter(Boolean).join(' · ');
+  // Last column = what the app, PDF and Excel actually count, so summing it reproduces their totals:
+  // pending IOUs and settled repayments count as 0 income (a repayment is netted against its expense instead).
+  allInc().forEach(e=>{
+    const counted=countsAsIncome(e);
+    const why=isSettledReimb(e)?`Repayment from ${e.splitPerson||'friend'} — netted against the expense, not counted as income`:(e.pending?'Pending — not received yet, not counted':'');
+    data.push([e.date,'Income',e.source,e.amount,e.currency,cc(toCAD(e.amount,e.currency)),(PAY_L[e.receivedIn||'chequing']||'').replace(/^\S+\s/,''),join(e.note||'',why),counted?cc(toCAD(e.amount,e.currency)):cc(0)]);
+  });
+  allExp().forEach(e=>{
+    const net=spendCAD(e),raw=toCAD(e.amount,e.currency);
+    const why=Math.abs(net-raw)>1e-9?`Your share after ${e.splitPerson||'friend'} repaid — full amount ${cc(raw)}`:'';
+    data.push([e.date,'Expense',e.cat,e.amount,e.currency,cc(raw),(PAY_L[e.payMethod||'cash']||'').replace(/^\S+\s/,''),join(e.note||'',why),cc(net)]);
+  });
   // No entries yet? Still export — the file gets the full column layout, a short note and the
   // copyright line, so you can open it and preview the format before you have any data.
   const isEmpty=!data.length;
   data.sort((a,b)=>new Date(a[0])-new Date(b[0]));
-  const header=['Date','Type','Category / Source','Amount','Currency',`Amount (${primCur})`,'Account','Note'];
-  // Copyright line after a blank spacer row, year taken from the clock at export time.
+  const header=['Date','Type','Category / Source','Amount','Currency',`Amount (${primCur})`,'Account','Note',`Counted in totals (${primCur})`];
+  const totI=allInc().filter(countsAsIncome).reduce((a,e)=>a+toCAD(e.amount,e.currency),0),totE=allExp().reduce((a,e)=>a+spendCAD(e),0);
+  const totals=[[],['','Total Income','','','','','','',cc(totI)],['','Total Expenses','','','','','','',cc(totE)],['','Saved / Overspent','','','','','','',cc(totI-totE)]];
   const copyRow=[`© ${copyrightYear()} LedgerFlow. All Rights Reserved. Designed & Developed by Arunachalam Palaniappan`];
-  const body=isEmpty?[['No transactions recorded yet — add income or expenses in LedgerFlow and export again.']]:data;
+  const body=isEmpty?[['No transactions recorded yet — add income or expenses in LedgerFlow and export again.']]:[...data,...totals];
   const csv=[header,...body,[],copyRow].map(r=>r.map(csvEsc).join(',')).join('\r\n');
   const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='LedgerFlow_'+localDateStr()+'.csv';document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(a.href);
@@ -2963,7 +3061,8 @@ function importBackup(ev){
   reader.onload=async e=>{
     try{
       const p=JSON.parse(e.target.result);
-      if(!p.expenses)throw new Error();
+      if(!p||typeof p!=='object'||!p.expenses||typeof p.expenses!=='object')throw new Error();
+      if(p.app&&p.app!=='LedgerFlow')throw new Error();
       if(!confirm(`⚠️ Replace ALL data with backup from ${p.exportedAt?.split('T')[0]||'?'}?`))return;
 
       // ── FIX (Issue 3b-i – Restore Parsing) ────────────────────────────
@@ -2973,9 +3072,12 @@ function importBackup(ev){
       // round trip untouched. The only defensive step is guaranteeing
       // `note` and `icon` exist as strings (a backup made before the emoji
       // feature existed won't have `icon` at all) — never discarding them.
-      const normTxn=x=>({...x,note:x.note||'',icon:x.icon||''});
-      const normExp={};Object.keys(p.expenses||{}).forEach(k=>normExp[k]=(p.expenses[k]||[]).map(normTxn));
-      const normInc={};Object.keys(p.income||{}).forEach(k=>normInc[k]=(p.income[k]||[]).map(normTxn));
+      // Backups carry helper copies of some fields (type / category / emoji). They are re-created on every export,
+      // so they are folded back into the real fields here instead of being stored a second time (where they could go stale).
+      const normExp0=x=>{const{type,category,emoji,...r}=x;const ic=r.icon||emoji;return{...r,cat:r.cat||category,note:r.note||'',...(ic?{icon:ic}:{})};};
+      const normInc0=x=>{const{type,category,emoji,...r}=x;const ic=r.icon||emoji;return{...r,source:r.source||category,note:r.note||'',...(ic?{icon:ic}:{})};};
+      const normExp={};Object.keys(p.expenses||{}).forEach(k=>normExp[k]=(p.expenses[k]||[]).map(normExp0));
+      const normInc={};Object.keys(p.income||{}).forEach(k=>normInc[k]=(p.income[k]||[]).map(normInc0));
       memExp=normExp;memInc=normInc;
 
       // categories: restore any custom/renamed/recolored categories from Settings ▸
@@ -2988,7 +3090,9 @@ function importBackup(ev){
       settings=Object.assign({over:true,warn:true,remain:true,creditAlertOn:true,creditLimit:0,theme:'system',displayCurrency:'CAD'},p.settings||{});
       readAlerts=new Set(settings.readAlerts||[]);
       memAccounts=p.accounts||{chequing:0,savings:0,creditCard:0,cash:0};
-      memTransfers=p.transfers||[];memRecurring=p.recurring||[];memGoals=p.goals||[];memPresets=p.presets||[];memSplits=p.splits||[];
+      memTransfers=p.transfers||[];memRecurring=p.recurring||[];memGoals=p.goals||[];memPresets=p.presets||[];memSplits=p.splits||[];memNotifHistory=p.notifHistory||[];
+      viewDay='';
+      syncNativeToCAD();
 
       ['over','warn','remain','creditAlertOn'].forEach(k=>{const b=document.getElementById('tog-'+k);if(b)b.className='toggle '+(settings[k]?'on':'off');});
       // Currency <select>s already have their full standardized option lists (set once
@@ -3006,6 +3110,11 @@ function importBackup(ev){
       // month is currently on screen; persistAllPeriods() then writes
       // EVERY month of restored expense/income data so nothing from the
       // backup is lost on next reload.
+      // "Replace ALL data": also remove months that exist in storage but not in the backup, otherwise they
+      // would silently reappear on the next reload.
+      for(const pre of ['ledgerflow_e_','ledgerflow_i_']){
+        try{const l=await window.storage.list(pre);if(l?.keys)for(const k of l.keys){if(!(memExp[k.replace('ledgerflow_','')]||memInc[k.replace('ledgerflow_','')])){try{await window.storage.delete(k);}catch(_){}}}}catch(_){}
+      }
       await saveAll();
       await persistAllPeriods();
       await generateRecurringDue();
@@ -3096,7 +3205,7 @@ function renderBudgetForm(){
     const disp=stored>0?fromCAD(stored,cur):0;
     const dispVal=disp>0?(zeroDec?Math.round(disp):+disp.toFixed(2)):'';
     const inpId='bgt-'+c.name.replace(/[^a-z0-9]/gi,'_');
-    return `<label class="budget-form-label" for="${inpId}">${c.name}</label><div style="position:relative"><span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;color:#aaa;pointer-events:none">${sym}</span><input type="number" id="${inpId}" value="${dispVal}" placeholder="Enter budget" min="0" inputmode="decimal" style="padding-left:40px" oninput="updateBudgetTotal()"></div>`;
+    return `<label class="budget-form-label" for="${inpId}">${c.name}</label><div style="position:relative"><span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;color:#aaa;pointer-events:none">${sym}</span><input type="number" id="${inpId}" value="${dispVal}" data-orig="${dispVal}" placeholder="Enter budget" min="0" inputmode="decimal" style="padding-left:40px" oninput="updateBudgetTotal()"></div>`;
   }).join('')+'</div>';
   updateBudgetTotal();
 }
@@ -3111,17 +3220,23 @@ function updateBudgetTotal(){
   });
   // FIX (Issue 14 – Every Currency Select Now Consistent): same JPY
   // zero-decimal parity as renderBudgetForm above.
-  const dispTotal=(cur==='INR'||cur==='JPY')?Math.round(total).toLocaleString():total.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  const dispTotal=(cur==='INR'||cur==='JPY')?Math.round(total).toLocaleString('en-US'):total.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   el.innerHTML=`<span style="font-size:13px;font-weight:700;color:var(--text-main)">Total Budgeted</span><span style="font-size:17px;font-weight:700;color:#0E5C46">${sym}${dispTotal}</span>`;
 }
 function saveBudgets(){
   const cur=document.getElementById('budget-currency')?.value||'CAD';
+  settings.budgetNative=settings.budgetNative||{};
   CATS.forEach(c=>{
     const el=document.getElementById('bgt-'+c.name.replace(/[^a-z0-9]/gi,'_'));
-    if(el){const val=parseFloat(el.value)||0;memBudgets[c.name]=cur==='CAD'?val:toCAD(val,cur);}
+    if(!el)return;
+    const val=parseFloat(el.value)||0;
+    // Untouched fields keep their exact stored value (no re-conversion, no rounding drift)
+    if((parseFloat(el.dataset.orig)||0)===val&&(c.name in memBudgets))return;
+    settings.budgetNative[c.name]={amount:val,currency:cur};
+    memBudgets[c.name]=toCAD(val,cur);
   });
   settings.budgetCurrency=cur;
-  saveAll();
+  saveAll();renderBudgetForm();
   document.getElementById('budget-msg').textContent='✅ Budgets saved!';setTimeout(()=>document.getElementById('budget-msg').textContent='',2500);
   showToast('success','🎯 Budgets saved!');
   // ── FIX (Issue 1 – Data Sync Bug) ──────────────────────────────────────
@@ -3154,16 +3269,19 @@ function doConvert(){
   const from=document.getElementById('conv-from')?.value||'CAD',to=document.getElementById('conv-to')?.value||'INR';
   const res=convertAmt(amt,from,to);
   document.getElementById('conv-result').textContent=fmtNative(to==='INR'?Math.round(res):+res.toFixed(2),to);
-  // Quick Ref: CAD→INR and USD→INR — symbols always dynamic via currencySym(), never hardcoded
-  document.getElementById('quick-ref-grid').innerHTML=`
-    <div>
-      <div style="font-size:11px;font-weight:700;color:#0E5C46;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px">🇨🇦 CAD → INR</div>
-      ${[1,5,10,20,50,100].map(v=>`<div class="ref-row"><span style="color:#777">${currencySym('CAD')}${v}</span><span style="font-weight:700;color:#163C2E">${currencySym('INR')}${Math.round(v*INR_RATE).toLocaleString()}</span></div>`).join('')}
-    </div>
-    <div>
-      <div style="font-size:11px;font-weight:700;color:#D85A30;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px">🇺🇸 USD → INR</div>
-      ${[1,5,10,20,50,100].map(v=>`<div class="ref-row"><span style="color:#777">${currencySym('USD')}${v}</span><span style="font-weight:700;color:#163C2E">${currencySym('INR')}${Math.round(v*USD_INR).toLocaleString()}</span></div>`).join('')}
-    </div>`;
+  // Quick Reference follows the header rates (Settings ▸ Header rates): same two pairs, same maths as the header.
+  const flagOf=c=>(MAJOR_CURRENCIES.find(m=>m.code===c)||{}).flag||'';
+  const cols=['#0E5C46','#D85A30'];
+  document.getElementById('quick-ref-grid').innerHTML=getHeaderRates().map((r,idx)=>{
+    const unit=convertAmt(1,r.from,r.to);
+    // For a weak "from" currency (e.g. INR→CAD) start at 100 so the numbers aren't all rounded to 0.00
+    const mult=unit>=0.5?1:Math.pow(10,Math.ceil(Math.log10(1/unit)));
+    const zero=r.to==='INR'||r.to==='JPY';
+    const fmt=v=>currencySym(r.to)+(zero?Math.round(v).toLocaleString('en-US'):v.toFixed(2));
+    return `<div>
+      <div style="font-size:11px;font-weight:700;color:${cols[idx]};text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px">${flagOf(r.from)} ${r.from} → ${r.to}</div>
+      ${[1,5,10,20,50,100].map(v=>`<div class="ref-row"><span style="color:#777">${currencySym(r.from)}${(v*mult).toLocaleString('en-US')}</span><span style="font-weight:700;color:#163C2E">${fmt(convertAmt(v*mult,r.from,r.to))}</span></div>`).join('')}
+    </div>`;}).join('');
 }
 
 // ── INIT ──────────────────────────────────────────────────────────────────
