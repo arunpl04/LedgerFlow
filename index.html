@@ -746,6 +746,29 @@ details.acc-card>summary.acc-summary:active{background:rgba(14,92,70,.06)}
 <!-- BILLS -->
 <div id="tab-bills" class="section">
   <div class="card">
+    <h3>➕ Add a Bill</h3>
+    <div style="margin-bottom:10px"><label class="lbl">Bill name</label><input type="text" id="bill-name" placeholder="e.g. Rent, Netflix, Phone" maxlength="60" autocomplete="off"></div>
+    <div class="form-row">
+      <div><label class="lbl">Amount</label><input type="number" id="bill-amount" placeholder="0.00" min="0" step="0.01" inputmode="decimal"></div>
+      <div><label class="lbl">Currency</label><select id="bill-currency"><option value="CAD">CAD $</option><option value="USD">USD $</option><option value="INR">INR ₹</option></select></div>
+    </div>
+    <div class="form-row">
+      <div><label class="lbl">Category</label><select id="bill-cat"></select></div>
+      <div><label class="lbl">Paid via</label><select id="bill-pay"><option value="chequing">🏦 Chequing</option><option value="savings">💰 Savings</option><option value="creditCard">💳 Credit Card</option><option value="cash">💵 Cash</option></select></div>
+    </div>
+    <div style="margin-bottom:10px"><label class="lbl">Due date</label><input type="date" id="bill-date"></div>
+    <div style="display:flex;align-items:center;gap:10px;background:var(--input-bg);border:1.5px solid var(--border-col);border-radius:8px;padding:10px 12px;margin-bottom:10px">
+      <button class="toggle on" id="bill-recur-toggle" onclick="toggleBillRecur()" style="flex-shrink:0" aria-label="Recurring bill"></button>
+      <span style="font-size:14px;font-weight:600;color:var(--text-main)">🔁 This bill is recurring</span>
+    </div>
+    <div class="form-row" id="bill-freq-row">
+      <div><label class="lbl">Repeats</label><select id="bill-freq"><option value="weekly">Weekly</option><option value="biweekly">Biweekly</option><option value="monthly" selected>Monthly</option></select></div>
+    </div>
+    <p id="bill-hint" style="font-size:12px;color:var(--text-sub);margin:0 0 10px;line-height:1.5"></p>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="addBill()">➕ Add Bill</button>
+    <div id="bill-msg" style="margin-top:10px;font-size:13px;text-align:center;font-weight:600"></div>
+  </div>
+  <div class="card">
     <h3>🗓️ Upcoming Bills</h3>
     <div class="month-nav" style="margin-bottom:10px">
       <button class="btn-sm" onclick="changeBillsMonth(-1)">← Prev</button>
@@ -760,6 +783,7 @@ details.acc-card>summary.acc-summary:active{background:rgba(14,92,70,.06)}
     <div id="bills-summary" style="margin-top:8px"></div>
   </div>
   <div class="card"><h3>⏳ Next 30 Days</h3><div id="bills-soon"></div></div>
+  <div class="card"><h3>📋 Your Bills</h3><div id="bills-manage"></div></div>
   <div class="card">
     <h3>💳 Credit Card Statement</h3>
     <div id="stmt-summary"></div>
@@ -1100,6 +1124,15 @@ details.acc-card>summary.acc-summary:active{background:rgba(14,92,70,.06)}
     <div style="display:flex;gap:8px;margin-top:16px"><button class="btn-sm" id="confirm-cancel" onclick="confirmAnswer(false)" style="flex:1;min-height:44px;justify-content:center">Cancel</button><button class="btn btn-primary" id="confirm-ok" onclick="confirmAnswer(true)" style="flex:1;justify-content:center">OK</button></div>
   </div>
 </div>
+<div id="pin-gate" class="modal-overlay" style="display:none;z-index:400" onclick="if(event.target===this)pinGateAnswer(false)">
+  <div class="modal" style="max-width:340px" role="dialog" aria-modal="true" aria-labelledby="pin-gate-title">
+    <div id="pin-gate-title" style="font-size:17px;font-weight:700;color:var(--text-main);margin-bottom:8px">🔒 Enter your PIN</div>
+    <div id="pin-gate-body" style="font-size:13.5px;color:var(--text-sub);line-height:1.6;margin-bottom:12px"></div>
+    <input type="password" id="pin-gate-input" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="PIN" aria-label="PIN" oninput="pinGateInput()" onkeydown="if(event.key==='Enter')pinGateSubmit();else if(event.key==='Escape')pinGateAnswer(false)" style="text-align:center;font-size:20px;letter-spacing:6px;background:var(--input-bg);color:var(--text-main);border:1.5px solid var(--border-col);border-radius:8px;padding:10px">
+    <div id="pin-gate-msg" class="txt-bad" style="min-height:18px;margin-top:8px;font-size:13px;font-weight:600;text-align:center"></div>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn-sm" onclick="pinGateAnswer(false)" style="flex:1;min-height:44px;justify-content:center">Cancel</button><button class="btn btn-primary" onclick="pinGateSubmit()" style="flex:1;justify-content:center">Confirm</button></div>
+  </div>
+</div>
 <div id="csv-modal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeCsvImport()">
   <div class="modal">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span style="font-size:17px;font-weight:700;color:var(--text-main)">📥 Import a statement</span><button class="btn-sm" onclick="closeCsvImport()" style="min-width:40px;min-height:40px">✕</button></div>
@@ -1300,7 +1333,7 @@ const MAJOR_CURRENCIES=[
 // didn't include that currency (setting .value to a non-existent <option> is
 // a no-op), leaving the label out of sync with the amount actually shown.
 // Making every select share MAJOR_CURRENCIES removes that mismatch entirely.
-const CURRENCY_SELECT_IDS=['exp-currency','inc-currency','trf-currency','budget-currency','goal-currency','goal-fund-currency','preset-currency','credit-limit-currency','bal-currency','display-currency-sel'];
+const CURRENCY_SELECT_IDS=['exp-currency','inc-currency','trf-currency','budget-currency','bill-currency','goal-currency','goal-fund-currency','preset-currency','credit-limit-currency','bal-currency','display-currency-sel'];
 // FIX (Issue 13 – Spell Out Unfamiliar Currency Codes): options now read
 // "🇺🇸 USD - United States Dollar" instead of just "🇺🇸 USD $", since a code
 // like SGD or CHF doesn't mean much on sight without the full name next to it.
@@ -1483,7 +1516,7 @@ function refreshAllViews(withBudgetForm){
   run(renderDashboard);run(renderDataSummary);
   if(withBudgetForm)run(renderBudgetForm);          // skipped on background rate refreshes so typed-but-unsaved budgets aren't wiped
   run(renderGoalsList);run(renderCreditLimitForm);run(renderSplitsBanner);
-  run(renderIncomeList);run(renderExpenseList);run(renderRecurringList);run(renderQuickAdd);run(renderPresetSettings);
+  run(renderIncomeList);run(renderExpenseList);run(renderRecurringList);run(renderBills);run(renderQuickAdd);run(renderPresetSettings);
   run(renderTransferList);run(renderAccountCards);run(renderSharePanel);run(renderAlerts);run(doConvert);
 }
 // ── DISPLAY CURRENCY ──────────────────────────────────────────────────────
@@ -1493,7 +1526,7 @@ function setDisplayCurrency(c){
   if(editingExpId==null){const ec=document.getElementById('exp-currency');if(ec)ec.value=c;}
   if(editingIncId==null){const ic=document.getElementById('inc-currency');if(ic)ic.value=c;}
   const tc=document.getElementById('trf-currency');if(tc)tc.value=c;
-  const bc=document.getElementById('budget-currency');if(bc)bc.value=c;
+  const bc=document.getElementById('budget-currency');if(bc)bc.value=c;const blc2=document.getElementById('bill-currency');if(blc2)blc2.value=c;
   if(editingGoalId==null){const gc=document.getElementById('goal-currency');if(gc)gc.value=c;}
   const gfc=document.getElementById('goal-fund-currency');if(gfc)gfc.value=c;
   const pc=document.getElementById('preset-currency');if(pc)pc.value=c;
@@ -1542,7 +1575,7 @@ async function syncToDeviceClock(){
   const today=localDateStr();
   if(today!==lastClockDay){
     const prev=lastClockDay;lastClockDay=today;
-    [['exp-date',editingExpId],['inc-date',editingIncId],['trf-date',editingTrfId]].forEach(([id,editing])=>{
+    [['exp-date',editingExpId],['inc-date',editingIncId],['trf-date',editingTrfId],['bill-date',null]].forEach(([id,editing])=>{
       const el=document.getElementById(id);if(!el||editing!=null)return;
       if(!el.value||el.value===prev)el.value=today;
     });
@@ -2204,10 +2237,10 @@ function renderTransferList(){
 }
 
 // ── RECURRING EXPENSES ────────────────────────────────────────────────────
-const FREQ_LABEL={weekly:'Weekly',biweekly:'Biweekly',monthly:'Monthly'};
+const FREQ_LABEL={weekly:'Weekly',biweekly:'Biweekly',monthly:'Monthly',once:'One-time'};
 function addDays(dateStr,n){const[y,m,d]=dateStr.split('-').map(Number);const dt=new Date(y,m-1,d);dt.setDate(dt.getDate()+n);return localDateStr(dt);}
 function addMonthsClamp(dateStr,n){const[y,m,d]=dateStr.split('-').map(Number);const total=(m-1)+n;const ny=y+Math.floor(total/12);const nm=((total%12)+12)%12;const lastDay=new Date(ny,nm+1,0).getDate();const nd=Math.min(d,lastDay);return localDateStr(new Date(ny,nm,nd));}
-function nextRecurDate(dateStr,freq){if(freq==='weekly')return addDays(dateStr,7);if(freq==='biweekly')return addDays(dateStr,14);return addMonthsClamp(dateStr,1);}
+function nextRecurDate(dateStr,freq){if(freq==='once')return'9999-12-31';if(freq==='weekly')return addDays(dateStr,7);if(freq==='biweekly')return addDays(dateStr,14);return addMonthsClamp(dateStr,1);}
 function toggleExpRecur(){
   expRecurOn=!expRecurOn;
   const btn=document.getElementById('exp-recur-toggle');btn.className='toggle '+(expRecurOn?'on':'off');
@@ -2247,7 +2280,7 @@ function resetExpSplitFields(){
 async function generateRecurringDue(){
   if(!memRecurring.length)return;
   const today=localDateStr();
-  let changed=false;
+  let changed=false;const posted=[];
   memRecurring.forEach(t=>{
     if(!t.active)return;
     let guard=0;
@@ -2257,11 +2290,15 @@ async function generateRecurringDue(){
       const arr=memExp[k]||[];
       arr.push({amount:t.amount,currency:t.currency,cat:t.cat,date:t.nextDate,note:t.note?t.note+' (auto)':'Recurring',payMethod:t.payMethod,id:Date.now()+Math.floor(Math.random()*1000),recurringId:t.id,...(t.tags&&t.tags.length?{tags:t.tags}:{})});
       memExp[k]=arr;
+      posted.push({name:t.note||t.cat,cat:t.cat,amount:t.amount,currency:t.currency,date:t.nextDate});
+      const wasOnce=t.frequency==='once';
       t.nextDate=nextRecurDate(t.nextDate,t.frequency);
+      if(wasOnce)t.active=false;          // a one-time bill is finished once it has been added to Expenses
       changed=true;guard++;
+      if(wasOnce)break;
     }
   });
-  if(changed)await saveAll();
+  if(changed){await saveAll();notifyBillsPosted(posted);}
 }
 function renderRecurringList(){
   const el=document.getElementById('recurring-list');if(!el)return;
@@ -2585,6 +2622,7 @@ async function addExpense(){
   document.getElementById('exp-amount').value='';document.getElementById('exp-note').value='';document.getElementById('exp-tags').value='';
   document.getElementById('exp-currency').value=settings.displayCurrency||'CAD';
   const wasRecur=expRecurOn;
+  if(wasRecur){const _bf=budgetAutoFill(cat,amt,cur,document.getElementById('exp-recur-freq').value);if(_bf)budgetAutoNotify(_bf);}
   if(expRecurOn){expRecurOn=false;document.getElementById('exp-recur-toggle').className='toggle off';document.getElementById('exp-recur-freq-row').style.display='none';}
   const wasSplit=expSplitOn,wasSplitDir=expSplitDir;
   if(expSplitOn)resetExpSplitFields();
@@ -2762,7 +2800,7 @@ function renderCategoryList(){
 // preserving the currently-selected value when it still exists.
 function renderCategorySelects(){
   const html=CATS.map(c=>`<option>${v8esc(c.name)}</option>`).join('');
-  ['exp-cat','preset-cat'].forEach(id=>{
+  ['exp-cat','preset-cat','bill-cat'].forEach(id=>{
     const el=document.getElementById(id);if(!el)return;
     const cur=el.value;
     el.innerHTML=html;
@@ -2789,13 +2827,13 @@ function addCategory(){
     }
     cancelEditCategory();
     msg.style.color='#0E5C46';msg.textContent='✅ Category updated!';setTimeout(()=>{if(msg)msg.textContent='';},2500);
-    showToast('success','🏷️ Category updated!');
+    showToast('success','🏷️ Category updated!');logNotifHistory('✏️ Category updated: '+v8esc(name));
   }else{
     CATS.push({name,color,budget:0});
     if(!(name in memBudgets))memBudgets[name]=0;
     nameEl.value='';colorEl.value='#0E5C46';
     msg.style.color='#0E5C46';msg.textContent='✅ Category added!';setTimeout(()=>{if(msg)msg.textContent='';},2500);
-    showToast('success','🏷️ Category added!');
+    showToast('success','🏷️ Category added!');logNotifHistory('✏️ Category added: '+v8esc(name));
   }
   refreshCatColor();
   saveAll();
@@ -2827,7 +2865,7 @@ function removeCategory(i){
   refreshCatColor();
   saveAll();
   renderCategoryList();renderCategorySelects();renderBudgetForm();renderDashboard();
-  showToast('info','🗑️ Category removed.');
+  showToast('info','🗑️ Category removed.');logNotifHistory('✏️ Category removed: '+v8esc(c.name));
 }
 
 // ── ALERTS ────────────────────────────────────────────────────────────────
@@ -4118,15 +4156,15 @@ function saveStmtDates(){
   const msg=document.getElementById('stmt-msg');
   if(!(cd>=1&&cd<=31)||!(dd>=1&&dd<=31)){msg.className='txt-bad';msg.textContent='⚠️ Pick both days.';return;}
   settings.cardStmt={closeDay:cd,dueDay:dd,paid:(settings.cardStmt&&settings.cardStmt.paid)||{}};
-  saveAll();renderBills();updateBadge();showToast('success','💳 Statement dates saved');
+  saveAll();renderBills();updateBadge();showToast('success','💳 Statement dates saved');logNotifHistory('✏️ Card statement dates updated');
 }
 function clearStmtDates(){delete settings.cardStmt;saveAll();renderBills();updateBadge();showToast('info','💳 Statement tracker turned off');}
 
 // all bill items that fall in a month ------------------------------------
 function billItemsForMonth(y,m){
   const items=[],first=dateOnDay(y,m,1),last=dateOnDay(y,m,31),today=localDateStr();
-  expOfMonth(y,m).filter(e=>e.recurringId).forEach(e=>items.push({kind:'logged',date:e.date,name:e.cat,sub:(e.note||'').replace(/ \(auto\)$/,''),amt:toCAD(e.amount,e.currency),paid:true}));
-  memRecurring.filter(r=>r.active).forEach(r=>{let d=r.nextDate,g=0;while(d<=last&&g<400){if(d>=first&&d>today)items.push({kind:'recurring',date:d,name:r.cat,sub:r.note||FREQ_LABEL[r.frequency],amt:toCAD(r.amount,r.currency),paid:false});d=nextRecurDate(d,r.frequency);g++;}});
+  expOfMonth(y,m).filter(e=>e.recurringId).forEach(e=>items.push({kind:'logged',date:e.date,name:(e.note||'').replace(/ \(auto\)$/,'')||e.cat,sub:(e.note?e.cat:''),amt:toCAD(e.amount,e.currency),paid:true}));
+  memRecurring.filter(r=>r.active).forEach(r=>{let d=r.nextDate,g=0;while(d<=last&&g<400){if(d>=first&&d>today)items.push({kind:'recurring',date:d,name:r.note||r.cat,sub:(r.note?r.cat+' · ':'')+FREQ_LABEL[r.frequency],amt:toCAD(r.amount,r.currency),paid:false});d=nextRecurDate(d,r.frequency);g++;}});
   const c=stmtCfg();
   if(c){
     const due=dateOnDay(y,m,c.dueDay);
@@ -4243,7 +4281,7 @@ function showLock(msg){
   document.body.style.overflow='hidden';
 }
 function hideLock(){
-  isLocked=false;lockBuf='';
+  isLocked=false;lockBuf='';try{flushBillToasts();}catch(e){}
   document.getElementById('lock-screen').classList.remove('show');
   // panels manage body scroll themselves; only restore it when none is open
   if(!document.querySelector('.panel.open'))document.body.style.overflow='';
@@ -4969,6 +5007,207 @@ function csvRenderPdfNote(){
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
+
+// ═══════════════════════════════════════
+// v10 — Bills: add a bill (one-time or repeating), it is added to Expenses by itself on the due date,
+//        its category gets a budget if there is none yet, and pop-ups tell you about both.
+//        Bills are stored as entries in memRecurring (bill:true; frequency 'once' = one-time),
+//        so backups, the calendar, reminders and the Expenses tab all see them already.
+// ═══════════════════════════════════════
+let billRecurOn=true;
+const BILL_PER_MONTH={weekly:52/12,biweekly:26/12,monthly:1,once:1};
+const _billToastQueue=[];
+
+function syncBillRecurUi(){
+  const b=document.getElementById('bill-recur-toggle');if(b)b.className='toggle '+(billRecurOn?'on':'off');
+  const r=document.getElementById('bill-freq-row');if(r)r.style.display=billRecurOn?'grid':'none';
+  const h=document.getElementById('bill-hint');
+  if(h)h.textContent=billRecurOn
+    ?'Repeats on its own. On every due date it is added to your expenses automatically.'
+    :'One-time bill. On the due date it is added to your expenses once.';
+}
+function toggleBillRecur(){billRecurOn=!billRecurOn;syncBillRecurUi();}
+function billsFormInit(){
+  const d=document.getElementById('bill-date');if(d&&!d.value)d.value=localDateStr();
+  syncBillRecurUi();
+}
+
+// If the category has no budget yet, create one from this bill (monthly equivalent). An existing budget is never touched.
+function budgetAutoFill(cat,amount,cur,freq){
+  if(!CATS.some(c=>c.name===cat))return null;
+  if((memBudgets[cat]||0)>0)return null;
+  const per=+(amount*(BILL_PER_MONTH[freq]||1)).toFixed(2);
+  if(!(per>0))return null;
+  settings.budgetNative=settings.budgetNative||{};
+  settings.budgetNative[cat]={amount:per,currency:cur};
+  memBudgets[cat]=toCAD(per,cur);
+  return{cat,per,cur};
+}
+function budgetAutoNotify(bf){
+  if(!bf)return;
+  const msg=`🎯 Added “${v8esc(bf.cat)}” to your budget: ${fmtNative(bf.per,bf.cur)} per month`;
+  showToast('success',msg,6500);
+  logNotifHistory(msg);
+  saveAll();
+  try{renderBudgetForm();}catch(e){}
+  try{renderDashboard();}catch(e){}
+  try{updateBadge();}catch(e){}
+}
+
+async function addBill(){
+  const msg=document.getElementById('bill-msg');
+  const say=(t)=>{msg.style.color='#E24B4A';msg.textContent=t;setTimeout(()=>{if(msg.textContent===t)msg.textContent='';},6000);};
+  const name=document.getElementById('bill-name').value.trim();
+  const amt=parseFloat(document.getElementById('bill-amount').value);
+  const cur=document.getElementById('bill-currency').value||settings.displayCurrency||'CAD';
+  const cat=document.getElementById('bill-cat').value;
+  const pay=document.getElementById('bill-pay').value||'chequing';
+  const dt=document.getElementById('bill-date').value;
+  if(!name){say('⚠️ Give the bill a name (e.g. Rent, Netflix).');return;}
+  if(!(amt>0)){say('⚠️ Enter the bill amount.');return;}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(dt||'')){say('⚠️ Pick the due date.');return;}
+  if(dt<localDateStr()){say('⚠️ The due date must be today or later.');return;}
+  if(!CATS.some(c=>c.name===cat)){say('⚠️ Pick a category.');return;}
+  const freq=billRecurOn?(document.getElementById('bill-freq').value||'monthly'):'once';
+  if(memRecurring.some(r=>r.active&&r.bill&&r.note===name&&r.cat===cat&&r.currency===cur&&Math.abs(r.amount-amt)<0.005&&r.frequency===freq&&r.nextDate===dt)){say('⚠️ You already added this bill.');return;}
+  if(!(await requirePin('add this bill')))return;
+  const rec={id:Date.now(),amount:amt,currency:cur,cat,payMethod:pay,note:name,frequency:freq,nextDate:dt,active:true,bill:true};
+  memRecurring.push(rec);
+  const prevNative=settings.budgetNative&&settings.budgetNative[cat];
+  const bf=budgetAutoFill(cat,amt,cur,freq);
+  const ok=await saveAll();
+  if(!ok){
+    memRecurring=memRecurring.filter(r=>r!==rec);
+    if(bf){memBudgets[cat]=0;if(prevNative)settings.budgetNative[cat]=prevNative;else delete settings.budgetNative[cat];}
+    say('⚠️ Could not save. Please try again.');return;
+  }
+  const when=freq==='once'?`one-time, due ${fmtDate(dt)}`:`repeats ${FREQ_LABEL[freq].toLowerCase()}, next due ${fmtDate(dt)}`;
+  const text=`🧾 Bill added: <b>${v8esc(name)}</b> · ${fmtNative(amt,cur)} · ${when}`;
+  showToast('success',text,6500);
+  logNotifHistory(text.replace(/<\/?b>/g,''));
+  budgetAutoNotify(bf);
+  document.getElementById('bill-name').value='';document.getElementById('bill-amount').value='';
+  document.getElementById('bill-date').value=localDateStr();
+  document.getElementById('bill-currency').value=settings.displayCurrency||'CAD';
+  msg.textContent='';
+  if(dt<=localDateStr())await generateRecurringDue();   // due today → goes into Expenses right away
+  try{renderBills();renderRecurringList();updateBadge();}catch(e){}
+}
+
+async function removeBill(id){
+  const r=memRecurring.find(x=>x.id===id);if(!r||!r.active)return;
+  r.active=false;await saveAll();
+  renderBills();renderRecurringList();updateBadge();
+  showUndoToast(`Removed bill “${v8esc(r.note||r.cat)}”`,async()=>{r.active=true;await saveAll();renderBills();renderRecurringList();updateBadge();},7000,'↩ Bill restored!');
+}
+
+function renderBillsManage(){
+  const el=document.getElementById('bills-manage');if(!el)return;
+  const list=memRecurring.filter(r=>r.active).sort((a,b)=>a.nextDate<b.nextDate?-1:a.nextDate>b.nextDate?1:0);
+  if(!list.length){el.innerHTML='<div class="empty">No bills yet. Add one above.</div>';return;}
+  el.innerHTML=list.map(r=>`<div class="bill-item"><div style="min-width:0"><div class="bill-name">${v8esc(r.note||r.cat)}</div><div class="bill-sub">${v8esc(r.cat)} · ${r.frequency==='once'?'One-time':FREQ_LABEL[r.frequency]} · next: ${fmtDate(r.nextDate)}</div></div><div style="text-align:right;flex-shrink:0;display:flex;align-items:center;gap:10px"><span style="font-weight:700;color:var(--text-main)">${fmtNative(r.amount,r.currency)}</span><button class="btn-sm" onclick="removeBill(${r.id})" aria-label="Remove bill">Remove</button></div></div>`).join('');
+}
+const _renderBillsBase=renderBills;
+renderBills=function(){_renderBillsBase();billsFormInit();renderBillsManage();};
+
+// Pop-up (and history entry) when bills / recurring items were just added to Expenses on their due date.
+function notifyBillsPosted(list){
+  if(!list||!list.length)return;
+  const today=localDateStr();
+  list.forEach(p=>logNotifHistory(`🧾 Added to expenses: ${v8esc(p.name)} ${fmtCad(toCAD(p.amount,p.currency))}${p.date<today?' (due '+fmtDate(p.date)+')':''}`));
+  let msg;
+  if(list.length===1){
+    const p=list[0];
+    msg=`🧾 <b>${v8esc(p.name)}</b> (${fmtNative(p.amount,p.currency)}) was added to your expenses${p.date<today?' — it was due '+fmtDate(p.date):''}.`;
+  }else{
+    const names=[...new Set(list.map(p=>p.name))],shown=names.slice(0,3).map(n=>v8esc(n)).join(', ');
+    msg=`🧾 ${list.length} bills were added to your expenses: ${shown}${names.length>3?' and '+(names.length-3)+' more':''}.`;
+  }
+  if(typeof isLocked!=='undefined'&&isLocked)_billToastQueue.push(msg);   // never show names on top of the PIN screen
+  else showToast('success',msg,7000);
+  try{refreshAllViews(false);renderBills();updateBadge();}catch(e){}
+}
+function flushBillToasts(){while(_billToastQueue.length)showToast('success',_billToastQueue.shift(),7000);}
+
+// ═══════════════════════════════════════
+// v11 — PIN check for major changes. When App Lock is on, the PIN is asked again before anything big is changed
+//        (erase data, restore a backup, budgets, bills, categories, balances, credit limit, statement import).
+//        With no PIN set nothing changes: the functions run exactly as before.
+// ═══════════════════════════════════════
+let _pinGateResolver=null,_pinGateFails=0,_pinGateUntil=0,_pinGateBusy=false;
+function requirePin(reason){
+  if(!pinEnabled())return Promise.resolve(true);
+  return new Promise(res=>{
+    if(_pinGateResolver)_pinGateResolver(false);
+    _pinGateResolver=res;
+    const inp=document.getElementById('pin-gate-input');
+    document.getElementById('pin-gate-body').textContent='Enter your PIN to '+(reason||'make this change')+'.';
+    document.getElementById('pin-gate-msg').textContent='';
+    inp.value='';inp.maxLength=settings.pinLen||6;
+    document.getElementById('pin-gate').style.display='flex';
+    setTimeout(()=>inp.focus(),60);
+  });
+}
+function pinGateAnswer(ok){
+  document.getElementById('pin-gate').style.display='none';
+  document.getElementById('pin-gate-input').value='';
+  const r=_pinGateResolver;_pinGateResolver=null;
+  if(r)r(ok);
+}
+async function pinGateSubmit(){
+  if(_pinGateBusy)return;
+  const msg=document.getElementById('pin-gate-msg'),inp=document.getElementById('pin-gate-input');
+  if(Date.now()<_pinGateUntil){msg.textContent='Too many tries — wait 30 seconds.';return;}
+  const v=inp.value.trim();
+  if(!v){msg.textContent='Enter your PIN.';return;}
+  _pinGateBusy=true;
+  let ok=false;
+  try{ok=(await hashPin(v,settings.pinSalt))===settings.pinHash;}finally{_pinGateBusy=false;}
+  if(ok){_pinGateFails=0;pinGateAnswer(true);return;}
+  _pinGateFails++;inp.value='';
+  if(_pinGateFails>=5){_pinGateFails=0;_pinGateUntil=Date.now()+30000;msg.textContent='Too many tries — wait 30 seconds.';}
+  else msg.textContent='Wrong PIN — try again.';
+  inp.focus();
+}
+function pinGateInput(){const inp=document.getElementById('pin-gate-input');inp.value=inp.value.replace(/\D/g,'');if(settings.pinLen&&inp.value.length===settings.pinLen)pinGateSubmit();}
+
+// wrap a function so it asks for the PIN first (only when a PIN is set; otherwise it runs straight away, unchanged)
+function pinGuard(fn,reason,after){
+  return function(...a){
+    const go=()=>{const r=fn.apply(this,a);if(after)Promise.resolve(r).then(()=>after.apply(null,a)).catch(()=>{});return r;};
+    if(!pinEnabled())return go();
+    return requirePin(reason).then(ok=>{if(ok)return go();});
+  };
+}
+const _noteMajor=t=>{try{logNotifHistory('✏️ '+t);}catch(e){}};
+
+resetAllData=pinGuard(resetAllData,'erase all your data');
+saveBudgets=pinGuard(saveBudgets,'change your budgets',()=>_noteMajor('Budgets updated'));
+toggleRollover=pinGuard(toggleRollover,'change budget rollover',(i)=>{const c=CATS[i];if(c)_noteMajor('Rollover changed for '+v8esc(c.name));});
+saveCreditLimit=pinGuard(saveCreditLimit,'change your credit limit',()=>_noteMajor('Credit limit updated'));
+saveStartingBal=pinGuard(saveStartingBal,'change this starting balance',()=>{showToast('success','💰 Starting balance updated');_noteMajor('Starting balance updated');});
+addCategory=pinGuard(addCategory,'add or rename a category');
+removeCategory=pinGuard(removeCategory,'remove a category');
+saveStmtDates=pinGuard(saveStmtDates,'change the card statement dates');
+clearStmtDates=pinGuard(clearStmtDates,'turn off the card statement tracker',()=>_noteMajor('Card statement tracker turned off'));
+stopRecurring=pinGuard(stopRecurring,'stop this recurring item',(id)=>{const t=memRecurring.find(x=>x.id===id);if(t){const n=v8esc(t.note||t.cat);showToast('info','⏹️ Stopped: <b>'+n+'</b>');_noteMajor('Stopped recurring item: '+n);}});
+removeBill=pinGuard(removeBill,'remove this bill',(id)=>{const t=memRecurring.find(x=>x.id===id);if(t)_noteMajor('Bill removed: '+v8esc(t.note||t.cat));});
+csvImportNow=pinGuard(csvImportNow,'import these transactions');
+{ // restoring a backup: if the PIN is refused, let the same file be picked again
+  const _imp=importBackup;
+  importBackup=function(ev){
+    if(!pinEnabled())return _imp.call(this,ev);
+    const inp=ev&&ev.target;
+    return requirePin('restore this backup (it replaces your current data)').then(ok=>{if(ok)return _imp.call(this,ev);if(inp)inp.value='';});
+  };
+}
+{ // changing how soon the app locks again is a security setting too; if the PIN is refused the dropdown snaps back
+  const _sla=setLockAfter;
+  setLockAfter=function(v){
+    if(!pinEnabled())return _sla.call(this,v);
+    return requirePin('change the auto-lock time').then(ok=>{if(ok){_sla.call(this,v);_noteMajor('Auto-lock time changed');showToast('success','🔒 Auto-lock time updated');}else renderLockSettings();});
+  };
+}
 
 // ── INIT ──────────────────────────────────────────────────────────────────
 (async()=>{
